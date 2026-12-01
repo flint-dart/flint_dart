@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.6.6] - 2026-12-01
+
+### Changed
+- **Dedicated `package:flint_dart/ui_templates.dart` Entrypoint**:
+  - Moved opinionated page templates and app-chrome widgets (`AppShell`, `PageShell`, `PageHeader`, `PortfolioShell`, `DashboardShell`, `AuthShell`, `DocsShell`, `MarketingShell`, `Sidebar`, `SidebarItem`, and `Topbar`) out of `package:flint_dart/ui.dart` into `package:flint_dart/ui_templates.dart` to avoid name collisions with application-defined components such as `Sidebar` and `Topbar`.
+  - Updated `MakeUiCommand` page scaffolding to import `package:flint_dart/ui_templates.dart`.
+
 ## [1.6.5] - 2026-11-26
 
 ### Fixed
