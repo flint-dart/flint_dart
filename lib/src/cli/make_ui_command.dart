@@ -314,6 +314,7 @@ void main() {
   String _pageTemplate(String className, String pageName) {
     return '''
 import 'package:flint_dart/ui.dart';
+import 'package:flint_dart/ui_templates.dart';
 
 class $className extends FlintComponent {
   final Map<String, dynamic> props;

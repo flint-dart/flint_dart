@@ -1,4 +1,5 @@
 import 'package:flint_dart/flint_ui_core.dart';
+import 'package:flint_dart/ui_templates.dart';
 import 'package:test/test.dart';
 
 void main() {

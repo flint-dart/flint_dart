@@ -42,6 +42,7 @@ void main() {
       expect(rootDesignFile.existsSync(), isTrue);
 
       final page = await pageFile.readAsString();
+      expect(page, contains("import 'package:flint_dart/ui_templates.dart';"));
       expect(page, contains('class PortfolioPage extends FlintComponent'));
       expect(page, contains('PageShell('));
 
