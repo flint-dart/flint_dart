@@ -11,6 +11,8 @@ class AppShell extends FlintElement {
     Object? topbar,
     Object? child,
     List<Object?> children = const [],
+    Map<String, Object?> sidebarStyle = const {},
+    Map<String, Object?> mainStyle = const {},
     String? className,
     Map<String, Object?> props = const {},
     Map<String, Object?> style = const {},
@@ -34,11 +36,12 @@ class AppShell extends FlintElement {
             if (sidebar != null)
               FlintElement(
                 'aside',
-                props: const {
+                props: {
                   'style': {
                     'border-right':
                         '1px solid var(--color-surfaceBorder, #e4e7ec)',
                     'background': 'var(--color-surface, #ffffff)',
+                    ...sidebarStyle,
                   },
                 },
                 children: [
@@ -72,8 +75,12 @@ class AppShell extends FlintElement {
                 if (topbar != null) toFlintNode(topbar),
                 FlintElement(
                   'main',
-                  props: const {
-                    'style': {'min-width': 0, 'padding': '24px'},
+                  props: {
+                    'style': {
+                      'min-width': 0,
+                      'padding': '24px',
+                      ...mainStyle,
+                    },
                   },
                   children: normalizeChildren(child, children),
                 ),

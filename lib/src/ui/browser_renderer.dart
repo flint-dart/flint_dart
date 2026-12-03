@@ -152,19 +152,30 @@ class FlintRoot {
     return template.content.cloneNode(true);
   }
 
-  web.DocumentFragment _createFragment(
+  web.Node _createFragment(
     List<FlintNode> children,
     String path,
     Map<String, _ComponentMount> previousSlots,
     Map<String, _ComponentMount> nextSlots,
   ) {
-    final fragment = web.document.createDocumentFragment();
+    // A fragment renders exactly ONE DOM node: a wrapper with
+    // `display: contents`, which is invisible to layout (flex/grid children
+    // behave as if the wrapper were not there).
+    //
+    // The reconciler matches children by index against `childNodes`, so the
+    // invariant "one FlintNode == one DOM node" is required. A bare
+    // DocumentFragment violates it: an empty fragment renders zero nodes, so a
+    // sibling added later (for example a Modal appended after
+    // `FlintFragment([])`) lands past the end of the child list and is dropped
+    // silently.
+    final wrapper = web.document.createElement('flint-fragment');
+    wrapper.setAttribute('style', 'display: contents;');
     for (var i = 0; i < children.length; i++) {
-      fragment.appendChild(
+      wrapper.appendChild(
         _createDom(children[i], '$path.$i', previousSlots, nextSlots),
       );
     }
-    return fragment;
+    return wrapper;
   }
 
   web.Element _createElement(
@@ -206,13 +217,40 @@ class FlintRoot {
     return web.document.createElement(tag);
   }
 
+  String _componentSlotKey(FlintComponent component, String path) {
+    final key = component.key;
+    if (key == null) return path;
+    final dot = path.lastIndexOf('.');
+    final parentPath = dot >= 0 ? path.substring(0, dot) : '';
+    return '$parentPath#key:${component.runtimeType}:$key';
+  }
+
   web.Node _createComponent(
     FlintComponent component,
     String path,
     Map<String, _ComponentMount> previousSlots,
     Map<String, _ComponentMount> nextSlots,
   ) {
-    final previous = previousSlots[path];
+    final slotKey = _componentSlotKey(component, path);
+    final previous = previousSlots[slotKey];
+    if (previous != null &&
+        previous.component is StatefulComponent &&
+        component is StatefulComponent &&
+        previous.component.runtimeType == component.runtimeType &&
+        (previous.component as StatefulComponent).hasExternalState) {
+      final oldComponent = previous.component as StatefulComponent;
+      component.adoptStateFrom(oldComponent);
+      previous.component = component;
+      nextSlots[slotKey] = previous;
+      component.attach(() => _scheduleComponentRender(previous));
+      component.notifyDidUpdateWidget(oldComponent);
+      _renderComponent(previous);
+      if (_mounted) {
+        component.didUpdate();
+      }
+      return previous.boundary;
+    }
+
     final hasExisting = previous != null &&
         previous.component.runtimeType == component.runtimeType &&
         previous.component.preserveState &&
@@ -226,7 +264,7 @@ class FlintRoot {
     if (previous != null && !hasExisting) {
       _unmountComponentTree(previous);
     }
-    nextSlots[path] = mount;
+    nextSlots[slotKey] = mount;
 
     var shouldRender = true;
     if (hasExisting) {
@@ -274,18 +312,7 @@ class FlintRoot {
         ? mount.boundary.childNodes.item(0)
         : null;
 
-    if (oldNode is FlintFragment &&
-        nextNode is FlintFragment &&
-        mount.mounted) {
-      _reconcileChildren(
-        mount.boundary,
-        oldNode.children,
-        nextNode.children,
-        'c',
-        previousSlots,
-        nextSlots,
-      );
-    } else if (oldNode != null && firstChild != null && mount.mounted) {
+    if (oldNode != null && firstChild != null && mount.mounted) {
       _reconcileNode(
         parentDom: mount.boundary,
         existingDom: firstChild,
@@ -349,7 +376,23 @@ class FlintRoot {
       }
     }
 
-    // 2. Elements with matching tag
+    // 2. Fragments reconcile in place so child component mounts survive.
+    if (oldNode is FlintFragment && newNode is FlintFragment) {
+      if (existingDom is web.Element &&
+          existingDom.tagName.toLowerCase() == 'flint-fragment') {
+        _reconcileChildren(
+          existingDom,
+          oldNode.children,
+          newNode.children,
+          path,
+          previousSlots,
+          nextSlots,
+        );
+        return existingDom;
+      }
+    }
+
+    // 3. Elements with matching tag
     if (oldNode is FlintElement && newNode is FlintElement) {
       if (existingDom is web.Element &&
           existingDom.tagName.toLowerCase() == newNode.tag.toLowerCase()) {
@@ -403,6 +446,21 @@ class FlintRoot {
     Map<String, _ComponentMount> previousSlots,
     Map<String, _ComponentMount> nextSlots,
   ) {
+    final hasKeyedChildren =
+        oldChildren.any((n) => _extractComponent(n)?.key != null) ||
+            newChildren.any((n) => _extractComponent(n)?.key != null);
+    if (hasKeyedChildren) {
+      _reconcileKeyedChildren(
+        parentDom,
+        oldChildren,
+        newChildren,
+        path,
+        previousSlots,
+        nextSlots,
+      );
+      return;
+    }
+
     final commonLength = math.min(oldChildren.length, newChildren.length);
     final domChildCount = parentDom.childNodes.length;
 
@@ -444,6 +502,53 @@ class FlintRoot {
         } else {
           break;
         }
+      }
+    }
+  }
+
+  void _reconcileKeyedChildren(
+    web.Element parentDom,
+    List<FlintNode> oldChildren,
+    List<FlintNode> newChildren,
+    String path,
+    Map<String, _ComponentMount> previousSlots,
+    Map<String, _ComponentMount> nextSlots,
+  ) {
+    final desiredDom = <web.Node>[];
+    for (var i = 0; i < newChildren.length; i++) {
+      final childPath = '$path.$i';
+      final newChild = newChildren[i];
+      final newComp = _extractComponent(newChild);
+      if (newComp != null) {
+        desiredDom.add(
+          _createComponent(newComp, childPath, previousSlots, nextSlots),
+        );
+      } else {
+        desiredDom.add(
+          _createDom(newChild, childPath, previousSlots, nextSlots),
+        );
+      }
+    }
+
+    for (var i = 0; i < desiredDom.length; i++) {
+      final target = desiredDom[i];
+      final current =
+          i < parentDom.childNodes.length ? parentDom.childNodes.item(i) : null;
+      if (current != target) {
+        if (current != null) {
+          parentDom.insertBefore(target, current);
+        } else {
+          parentDom.appendChild(target);
+        }
+      }
+    }
+
+    while (parentDom.childNodes.length > desiredDom.length) {
+      final last = parentDom.childNodes.item(parentDom.childNodes.length - 1);
+      if (last != null) {
+        parentDom.removeChild(last);
+      } else {
+        break;
       }
     }
   }
@@ -749,7 +854,7 @@ FlintRoot createRoot(String selector) {
 FlintRoot createRootForElement(web.Element element) => FlintRoot(element);
 
 class _ComponentMount {
-  final FlintComponent component;
+  FlintComponent component;
   final web.Element boundary;
   FlintNode? renderedNode;
   Map<String, _ComponentMount> childSlots = {};

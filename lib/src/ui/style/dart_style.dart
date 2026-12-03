@@ -64,6 +64,8 @@ class DartStyle {
 
   /// CSS `grid-template-columns` value.
   final Object? gridTemplateColumns;
+  /// CSS `grid-template-rows` value.
+  final Object? gridTemplateRows;
 
   /// CSS `position` value.
   final Position? position;
@@ -287,6 +289,7 @@ class DartStyle {
     this.flexShrink,
     this.flexBasis,
     this.gridTemplateColumns,
+    this.gridTemplateRows,
     this.position,
     this.top,
     this.right,
@@ -352,14 +355,23 @@ class DartStyle {
     this.md,
     this.lg,
     this.xl,
+    this.custom,
   });
+
+  /// Arbitrary CSS declarations emitted verbatim, after the typed properties.
+  ///
+  /// Use this for values the typed API cannot express yet, most commonly CSS
+  /// custom properties such as `{'--color-page': '#f5f6f8'}`, so callers never
+  /// need a raw style map.
+  final Map<String, String>? custom;
 
   /// Converts base style values to a CSS property map.
   ///
   /// State and breakpoint styles are intentionally excluded from this map and
   /// are exposed through [stateStyles] and [breakpointStyles].
   Map<String, Object?> toMap() {
-    return _withoutNulls({
+    return {
+      ..._withoutNulls({
       'padding': padding?.toCss(),
       'margin': margin?.toCss(),
       'width': cssValue(width),
@@ -381,6 +393,10 @@ class DartStyle {
       'flex-basis': cssValue(flexBasis),
       'grid-template-columns': cssValue(
         gridTemplateColumns,
+        unitlessNumber: true,
+      ),
+      'grid-template-rows': cssValue(
+        gridTemplateRows,
         unitlessNumber: true,
       ),
       'position': position?.css,
@@ -441,7 +457,9 @@ class DartStyle {
       'transition': cssValue(transition, unitlessNumber: true),
       'animation': cssValue(animation, unitlessNumber: true),
       'will-change': cssValue(willChange, unitlessNumber: true),
-    });
+      }),
+      ...?custom,
+    };
   }
 
   /// Whether this style contains responsive breakpoint overrides.
@@ -518,6 +536,7 @@ class DartStyle {
       flexShrink: override.flexShrink ?? flexShrink,
       flexBasis: override.flexBasis ?? flexBasis,
       gridTemplateColumns: override.gridTemplateColumns ?? gridTemplateColumns,
+      gridTemplateRows: override.gridTemplateRows ?? gridTemplateRows,
       position: override.position ?? position,
       top: override.top ?? top,
       right: override.right ?? right,
@@ -586,6 +605,9 @@ class DartStyle {
       md: override.md ?? md,
       lg: override.lg ?? lg,
       xl: override.xl ?? xl,
+      custom: (custom == null && override.custom == null)
+          ? null
+          : {...?custom, ...?override.custom},
     );
   }
 }

@@ -24,6 +24,11 @@ class Section extends FlintElement {
               'display': 'grid',
               'gap': '14px',
               'margin-bottom': '24px',
+              // Grid items default to `min-width: auto`, which lets a wide
+              // child (a table) widen the whole page and push the header
+              // actions off screen. Sections stay inside their container.
+              'min-width': 0,
+              'max-width': '100%',
             },
             dartStyle: dartStyle,
             style: style,

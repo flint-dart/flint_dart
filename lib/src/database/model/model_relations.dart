@@ -19,6 +19,10 @@ extension ModelRelations<T extends Model<T>> on Model<T> {
   /// Type-safe relation accessor.
   R? getRelation<R>(String name) => getAttribute<R>(name);
 
+  /// Type-safe list relation accessor for hasMany / belongsToMany relations.
+  List<R> getRelationList<R>(String name) =>
+      (this as dynamic).getRelationList<R>(name);
+
   /// Add relation to eager load.
   T withRelation(String name, {List<String>? columns}) {
     qb.withRelation(name, columns: columns);
