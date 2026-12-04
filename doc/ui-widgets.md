@@ -181,31 +181,43 @@ Important lifecycle methods:
 - `setState(() { ... })`: mutates local state and schedules a rerender.
 - `setState(() { ... }, render: false)`: mutates local state without repainting.
 
-Use `preserveState`, `updateFrom(...)`, and `shouldUpdate(...)` only when a child
-component must survive parent rerenders. If a preserved component receives
-constructor values, implement `updateFrom(...)` so fields do not go stale.
+When a component has both constructor inputs and changing local state, keep the
+inputs on the component and put the mutable values in a `State<T>` object. Flint
+adopts that state when a parent rebuilds the component, while the state object's
+`widget` getter points to the latest component inputs.
 
 ```dart
-class LiveCourseCounter extends StatefulComponent {
-  LiveCourseCounter({required this.initialCount});
+class CourseFilterToggle extends StatefulComponent {
+  CourseFilterToggle({required this.initiallyOpen});
 
-  int initialCount;
-  late int count = initialCount;
-
-  @override
-  bool get preserveState => true;
+  final bool initiallyOpen;
 
   @override
-  void updateFrom(covariant LiveCourseCounter next) {
-    initialCount = next.initialCount;
+  State<CourseFilterToggle> createState() => _CourseFilterToggleState();
+}
+
+class _CourseFilterToggleState extends State<CourseFilterToggle> {
+  late bool open;
+
+  @override
+  void initState() {
+    open = widget.initiallyOpen;
   }
 
   @override
   View build() {
-    return Text('Courses: $count');
+    return Button(
+      child: open ? 'Hide filters' : 'Show filters',
+      onPressed: (_) => setState(() => open = !open),
+    );
   }
 }
 ```
+
+`StatefulComponent` still preserves component-owned fields by default for
+existing code. New components should use `createState()` when they need both
+fresh constructor inputs and persistent local state. `updateFrom(...)` remains
+available for compatibility and is planned for deprecation in Flint 1.7.0.
 
 ## One Component Per File
 

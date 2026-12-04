@@ -1,3 +1,8 @@
+.dart_tool/
+build/
+*.tar.gz
+.packages
+doc/api/
 doc/api/**
 example/doc/api/**
 logs/**
@@ -7,4 +12,3 @@ example/pubspec_overrides.yaml
 .env
 .env.*
 !.env.example
-

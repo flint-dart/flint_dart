@@ -201,14 +201,12 @@ abstract class StatefulComponent<TProps> extends FlintComponent {
     _state?.didUpdateWidget(oldWidget);
   }
 
-  /// Always `false`: the component instance is replaced on every parent
-  /// rebuild so constructor values stay fresh, while the attached [State] is
-  /// adopted by the new instance (see [adoptStateFrom]).
-  ///
-  /// A component that genuinely needs to keep the *instance* must override this
-  /// to `true` and implement [updateFrom] to copy constructor values across.
+  /// Preserve the component instance by default for compatibility with
+  /// stateful components that keep mutable fields on the component itself.
+  /// Components using an external [State] still adopt that state into the fresh
+  /// component instance during parent reconciliation.
   @override
-  bool get preserveState => false;
+  bool get preserveState => true;
 
   @override
   void attach(void Function() scheduleRender) {

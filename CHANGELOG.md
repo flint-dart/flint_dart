@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.6.7] - 2026-12-04
+
+### Fixed
+- **Browser UI component reconciliation**:
+  - Reconcile fragments through a stable, layout-transparent DOM wrapper so conditional siblings are not dropped when a fragment is empty.
+  - Replace component boundary nodes when a rebuilt component is not preserved, reconcile keyed children by identity, and retain state for existing `StatefulComponent` subclasses by default.
+- **Eager-loaded model relations**:
+  - Normalize relation lookup keys, use the active parent transaction when loading relations, and assign typed empty or populated relation lists consistently.
+
+### Added
+- **Optional `State<T>` lifecycle for stateful components**:
+  - Add `createState()`, state adoption, update hooks, and optional component keys while keeping legacy component-owned state preservation enabled by default.
+- **UI layout and styling options**:
+  - Add grid row templates, CSS custom properties, sidebar groups and badges, shell style overrides, and separate `Wrap` spacing controls.
+
 ## [1.6.6] - 2026-12-01
 
 ### Changed
