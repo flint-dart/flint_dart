@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.6.8] - 2026-12-04
+
+### Changed
+- **Stateful component migration**:
+  - Marked the legacy `updateFrom(...)` hook as deprecated. New stateful components should use `createState()`; `updateFrom(...)` is scheduled for removal in 1.7.0.
+- **State API guidance**:
+  - Clarified that Flint preserves the `State<T>` object and attaches it to a fresh component instance, so constructor inputs update without copying the old component.
+
 ## [1.6.7] - 2026-12-04
 
 ### Fixed

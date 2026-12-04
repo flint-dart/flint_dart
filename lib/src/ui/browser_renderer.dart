@@ -269,6 +269,8 @@ class FlintRoot {
     var shouldRender = true;
     if (hasExisting) {
       shouldRender = mount.component.shouldUpdate(component);
+      // The renderer retains this bridge until updateFrom is removed in 1.7.0.
+      // ignore: deprecated_member_use_from_same_package
       mount.component.updateFrom(component);
       mount.component.initProps();
     }
@@ -495,8 +497,7 @@ class FlintRoot {
       }
     } else if (oldChildren.length > newChildren.length) {
       while (parentDom.childNodes.length > newChildren.length) {
-        final last =
-            parentDom.childNodes.item(parentDom.childNodes.length - 1);
+        final last = parentDom.childNodes.item(parentDom.childNodes.length - 1);
         if (last != null) {
           parentDom.removeChild(last);
         } else {

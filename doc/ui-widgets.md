@@ -148,8 +148,9 @@ class CourseCard extends StatelessComponent {
 
 ### Stateful Components
 
-Use a stateful component when the component owns values that change after the
-first render.
+Use a stateful component when it owns values that change after the first render.
+For new components, keep those values in a `State<T>` object created by
+`createState()`.
 
 File: `lib/ui/components/counter_button.dart`
 
@@ -157,6 +158,11 @@ File: `lib/ui/components/counter_button.dart`
 import 'package:flint_dart/ui.dart';
 
 class CounterButton extends StatefulComponent {
+  @override
+  State<CounterButton> createState() => _CounterButtonState();
+}
+
+class _CounterButtonState extends State<CounterButton> {
   int count = 0;
 
   @override
@@ -183,7 +189,8 @@ Important lifecycle methods:
 
 When a component has both constructor inputs and changing local state, keep the
 inputs on the component and put the mutable values in a `State<T>` object. Flint
-adopts that state when a parent rebuilds the component, while the state object's
+keeps the `State<T>` object and attaches it to the new component instance when a
+parent rebuilds. It does not keep or copy the old component instance. The state's
 `widget` getter points to the latest component inputs.
 
 ```dart
@@ -215,9 +222,8 @@ class _CourseFilterToggleState extends State<CourseFilterToggle> {
 ```
 
 `StatefulComponent` still preserves component-owned fields by default for
-existing code. New components should use `createState()` when they need both
-fresh constructor inputs and persistent local state. `updateFrom(...)` remains
-available for compatibility and is planned for deprecation in Flint 1.7.0.
+existing code. New stateful components should use `createState()`, including
+components without constructor inputs.
 
 ## One Component Per File
 
@@ -609,6 +615,11 @@ Use `setState(...)` when the state is owned by one component:
 
 ```dart
 class CourseFilterToggle extends StatefulComponent {
+  @override
+  State<CourseFilterToggle> createState() => _CourseFilterToggleState();
+}
+
+class _CourseFilterToggleState extends State<CourseFilterToggle> {
   bool open = false;
 
   @override
@@ -707,6 +718,11 @@ import 'package:flint_dart/ui.dart';
 import '../services/signup_action.dart';
 
 class SignupForm extends StatefulComponent {
+  @override
+  State<SignupForm> createState() => _SignupFormState();
+}
+
+class _SignupFormState extends State<SignupForm> {
   final form = useForm({
     'email': '',
     'password': '',
@@ -952,6 +968,11 @@ of leaving hidden interactive DOM around.
 
 ```dart
 class DeleteCourseButton extends StatefulComponent {
+  @override
+  State<DeleteCourseButton> createState() => _DeleteCourseButtonState();
+}
+
+class _DeleteCourseButtonState extends State<DeleteCourseButton> {
   bool confirming = false;
 
   @override

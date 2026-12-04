@@ -109,11 +109,13 @@ abstract class FlintComponent extends FlintNode {
   /// Called after the component updates following a rerender.
   void didUpdate() {}
 
-  /// Receives the next component instance when Flint preserves this instance.
+  /// Legacy hook for copying constructor values during instance preservation.
   ///
-  /// Override this in stateful components that also accept constructor values.
-  /// Flint keeps the existing instance so local state survives, then gives it
-  /// the newly-created component so props-like fields can be copied in.
+  /// New stateful components should use [StatefulComponent.createState] so
+  /// Flint can retain local state while rebuilding with fresh component inputs.
+  @Deprecated(
+    'Use createState() and State<T> instead. This hook will be removed in 1.7.0.',
+  )
   void updateFrom(covariant FlintComponent next) {}
 
   /// Whether this component should rerender when it is updated from a new
@@ -256,6 +258,9 @@ abstract class StatefulComponent<TProps> extends FlintComponent {
   }
 
   @override
+  @Deprecated(
+    'Use createState() and State<T> instead. This hook will be removed in 1.7.0.',
+  )
   void updateFrom(covariant StatefulComponent<TProps> next) {
     _props = next._props;
   }
