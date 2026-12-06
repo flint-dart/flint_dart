@@ -221,9 +221,12 @@ class _CourseFilterToggleState extends State<CourseFilterToggle> {
 }
 ```
 
-`StatefulComponent` still preserves component-owned fields by default for
-existing code. New stateful components should use `createState()`, including
-components without constructor inputs.
+`StatefulComponent` still preserves component-owned fields automatically for
+existing code, even when `createState()` is not overridden. New stateful
+components should use `createState()`, including components without constructor
+inputs. An inline-state component keeps its mounted instance, so constructor
+fields on it do not refresh from a parent rebuild; use `createState()` when the
+component needs both persistent local state and changing parent inputs.
 
 ## One Component Per File
 

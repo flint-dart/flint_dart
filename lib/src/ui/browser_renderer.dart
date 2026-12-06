@@ -251,10 +251,24 @@ class FlintRoot {
       return previous.boundary;
     }
 
-    final hasExisting = previous != null &&
-        previous.component.runtimeType == component.runtimeType &&
-        previous.component.preserveState &&
-        component.preserveState;
+    final matchingType = previous != null &&
+        previous.component.runtimeType == component.runtimeType;
+    final previousStateful = previous?.component is StatefulComponent
+        ? previous!.component as StatefulComponent
+        : null;
+    final nextStateful = component is StatefulComponent ? component : null;
+    final hasStateModelMismatch = previousStateful != null &&
+        nextStateful != null &&
+        previousStateful.hasExternalState != nextStateful.hasExternalState;
+    final preservesInlineState = matchingType &&
+        previousStateful != null &&
+        nextStateful != null &&
+        !previousStateful.hasExternalState &&
+        !nextStateful.hasExternalState;
+    final hasExisting = matchingType &&
+        !hasStateModelMismatch &&
+        (preservesInlineState ||
+            (previous.component.preserveState && component.preserveState));
     final mount = hasExisting
         ? previous
         : _ComponentMount(

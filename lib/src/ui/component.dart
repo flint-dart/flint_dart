@@ -60,9 +60,9 @@ abstract class FlintComponent extends FlintNode {
   /// fields when it calls [setState] itself, because that rerenders the same
   /// mounted instance directly.
   ///
-  /// Override this to `true` only for child components that must survive parent
-  /// rerenders. Preserved components that also receive constructor values must
-  /// override [updateFrom] to copy those values from the next instance.
+  /// Override this to `true` for custom [FlintComponent] subclasses that must
+  /// survive parent rerenders. [StatefulComponent] instances that keep state on
+  /// the component are preserved automatically.
   bool get preserveState => false;
 
   /// Applies [update] and schedules this component to render again.
@@ -146,11 +146,12 @@ abstract interface class FlintProps {
 /// Supports optional strongly-typed [TProps] by default (`StatefulComponent<MyProps>`),
 /// while remaining usable without type arguments (`StatefulComponent`).
 ///
-/// For components that accept `final` constructor fields (`child`, `title`,
-/// callbacks, etc.) alongside local state, override [createState] to return a
-/// [State] object. Flint preserves the [State] across parent rebuilds while
-/// replacing the component instance so `widget.*` always reflects the latest
-/// constructor values without needing [updateFrom].
+/// Existing components may keep mutable fields directly on this object;
+/// StatefulComponent instances are preserved automatically across parent
+/// rebuilds. New components should keep mutable fields in a [State] object from
+/// [createState], especially when they also receive constructor values that can
+/// change during a parent rebuild. Flint retains the [State] and attaches it to
+/// the fresh component so `widget.*` reflects the latest constructor values.
 abstract class StatefulComponent<TProps> extends FlintComponent {
   /// Creates a stateful component with optional strongly-typed [props] and
   /// identity [key].
