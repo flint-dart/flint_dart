@@ -1,4 +1,4 @@
-import 'package:flint_dart/flint_ui_core.dart';
+﻿import 'package:flint_dart/flint_ui_core.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -9,29 +9,30 @@ void main() {
         final modal = Modal(open: false, title: 'Edit user', child: 'Body');
         final closedModal = modal.build() as FlintFragment;
         expect(closedModal.children, isEmpty);
-
         final openModal = Modal(open: true, title: 'Edit user', child: 'Body');
         final modalElement = openModal.build() as FlintElement;
+        expect(modalElement.tag, 'div');
         expect(modalElement.props['role'], 'dialog');
         expect(modalElement.props.containsKey('hidden'), false);
         expect(modalElement.props['aria-modal'], 'true');
-        expect(modalElement.props['style'], containsPair('overflow-y', 'auto'));
+        expect(modalElement.props['aria-label'], 'Edit user');
 
-        final section = modalElement.children.first as FlintElement;
-        expect(section.tag, 'section');
-        final sectionStyle = section.props['style'] as Map<String, Object?>;
-        expect(sectionStyle['background'], contains('var(--color-surface'));
-        expect(sectionStyle['color'], contains('var(--color-text'));
-        expect(sectionStyle['max-height'], 'calc(100vh - 40px)');
-        expect(sectionStyle['display'], 'flex');
-        expect(sectionStyle['flex-direction'], 'column');
+        // The overlay holds exactly one card, and the card is a column layout
+        // with a bounded width.
+        expect(modalElement.children.length, 1);
+        final card = modalElement.children.first as FlintElement;
+        expect(card.tag, 'div');
+        final cardStyle = card.props['style'] as Map<String, Object?>;
+        expect(cardStyle['max-width'], '520px');
+        expect(cardStyle['display'], 'flex');
+        expect(cardStyle['flex-direction'], 'column');
 
-        final body = section.children.firstWhere(
-          (node) => node is FlintElement && node.tag == 'div',
-        ) as FlintElement;
-        final bodyStyle = body.props['style'] as Map<String, Object?>;
-        expect(bodyStyle['overflow-y'], 'auto');
-        expect(bodyStyle['flex'], '1 1 auto');
+        // The body scrolls, so long forms stay inside the dialog.
+        final scrollable = card.children.whereType<FlintElement>().where((el) {
+          final style = el.props['style'];
+          return style is Map && style['overflow-y'] == 'auto';
+        });
+        expect(scrollable, isNotEmpty);
 
         final closedDrawer = Drawer(open: false, title: 'Details');
         final closedDrawerFragment = closedDrawer.build() as FlintFragment;

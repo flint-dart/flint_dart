@@ -177,6 +177,9 @@ class RichTextEditor extends StatefulComponent {
   int _imgCounter = 0;
 
   @override
+  @Deprecated(
+    'Use createState() and State<T> instead. This hook will be removed in 1.7.0.',
+  )
   void updateFrom(covariant RichTextEditor next) {
     placeholder = next.placeholder;
     required = next.required;

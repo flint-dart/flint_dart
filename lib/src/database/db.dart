@@ -25,6 +25,7 @@ export 'db_driver.dart';
 /// ```
 class DB {
   static const Symbol _zoneKey = #flint_active_db;
+  static const Symbol _transactionZoneKey = #flint_active_transaction;
 
   static DBDriver? _driver;
   static MySqlConnectionWrapper? _mysql;
@@ -39,6 +40,7 @@ class DB {
   /// Returns the database connection scoped to the current asynchronous Zone (if any).
   static DBWrapper? get scopedConnection =>
       Zone.current[_zoneKey] as DBWrapper?;
+  static bool get isInTransaction => Zone.current[_transactionZoneKey] == true;
 
   /// Enable/disable implicit lazy auto-connect on first DB usage.
   ///
@@ -116,10 +118,19 @@ class DB {
   ///
   /// Any query, model method, or transaction executed within [action] will
   /// automatically route to [connection] without mutating global state.
-  static Future<T> scope<T>(DBWrapper connection, FutureOr<T> Function() action) {
+  static Future<T> scope<T>(
+    DBWrapper connection,
+    FutureOr<T> Function() action, {
+    bool transactional = false,
+  }) {
+    final inheritTransaction =
+        identical(scopedConnection, connection) && isInTransaction;
     return runZoned(
       () async => await action(),
-      zoneValues: {_zoneKey: connection},
+      zoneValues: {
+        _zoneKey: connection,
+        _transactionZoneKey: transactional || inheritTransaction,
+      },
     );
   }
 
@@ -144,7 +155,8 @@ class DB {
   static Future<void> _ensureConnected() async {
     if (scopedConnection != null) {
       if (!scopedConnection!.isConnected) {
-        throw Exception("Scoped database connection is closed or not connected.");
+        throw Exception(
+            "Scoped database connection is closed or not connected.");
       }
       return;
     }
@@ -284,7 +296,8 @@ class DB {
   static bool get isConnected {
     final scoped = scopedConnection;
     if (scoped != null) return scoped.isConnected;
-    return _isConnected && (_mysql?.isConnected == true || _pg?.isConnected == true);
+    return _isConnected &&
+        (_mysql?.isConnected == true || _pg?.isConnected == true);
   }
 
   /// Current driver in use.
@@ -464,22 +477,12 @@ class DB {
     await _ensureConnected();
     final connection = instance;
 
+    if (isInTransaction) {
+      return callback(DBTransaction(connection));
+    }
+
     if (connection is MySqlConnectionWrapper) {
-      return connection.runExclusive(() async {
-        await connection.beginTransaction();
-
-        try {
-          final trx = DBTransaction(connection);
-          final result = await callback(trx);
-
-          await connection.commit();
-          return result;
-        } catch (e, stack) {
-          await connection.rollback();
-          Log.error('Transaction failed', error: e, stackTrace: stack);
-          rethrow;
-        }
-      });
+      return connection.runTransaction(callback);
     }
 
     await connection.beginTransaction();

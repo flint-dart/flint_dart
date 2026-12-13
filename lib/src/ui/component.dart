@@ -23,8 +23,15 @@ typedef View = Object?;
 /// preservation explicit and helps developer tools (and AI assistants) reason
 /// about the component structure.
 abstract class FlintComponent extends FlintNode {
-  /// Creates a reusable Flint UI component.
-  FlintComponent();
+  /// Creates a reusable Flint UI component with an optional identity [key].
+  FlintComponent({Object? key}) : _key = key;
+
+  final Object? _key;
+
+  /// Optional identity key used by the reconciler to preserve this component's
+  /// state across sibling reorders, insertions, and removals — or to reset
+  /// state when the key changes.
+  Object? get key => _key;
 
   void Function()? _scheduleRender;
   bool _initialized = false;
@@ -102,11 +109,13 @@ abstract class FlintComponent extends FlintNode {
   /// Called after the component updates following a rerender.
   void didUpdate() {}
 
-  /// Receives the next component instance when Flint preserves this instance.
+  /// Legacy hook for copying constructor values during instance preservation.
   ///
-  /// Override this in stateful components that also accept constructor values.
-  /// Flint keeps the existing instance so local state survives, then gives it
-  /// the newly-created component so props-like fields can be copied in.
+  /// New stateful components should use [StatefulComponent.createState] so
+  /// Flint can retain local state while rebuilding with fresh component inputs.
+  @Deprecated(
+    'Use createState() and State<T> instead. This hook will be removed in 1.7.0.',
+  )
   void updateFrom(covariant FlintComponent next) {}
 
   /// Whether this component should rerender when it is updated from a new
@@ -136,20 +145,122 @@ abstract interface class FlintProps {
 ///
 /// Supports optional strongly-typed [TProps] by default (`StatefulComponent<MyProps>`),
 /// while remaining usable without type arguments (`StatefulComponent`).
+///
+/// For components that accept `final` constructor fields (`child`, `title`,
+/// callbacks, etc.) alongside local state, override [createState] to return a
+/// [State] object. Flint preserves the [State] across parent rebuilds while
+/// replacing the component instance so `widget.*` always reflects the latest
+/// constructor values without needing [updateFrom].
 abstract class StatefulComponent<TProps> extends FlintComponent {
-  /// Creates a stateful component with optional strongly-typed [props].
-  StatefulComponent([TProps? props]) : _props = props;
+  /// Creates a stateful component with optional strongly-typed [props] and
+  /// identity [key].
+  StatefulComponent([TProps? props, Object? key])
+      : _props = props,
+        super(key: key);
 
   TProps? _props;
+  State? _state;
+  bool _stateResolved = false;
 
   /// Strongly-typed props passed to this component.
   TProps get props => _props as TProps;
   set props(covariant TProps value) => _props = value;
 
+  /// Optionally creates a separate mutable [State] object for this component.
+  State? createState() => null;
+
+  State? get _attachedState {
+    if (!_stateResolved) {
+      _stateResolved = true;
+      final created = createState();
+      if (created != null) {
+        created._widget = this;
+        _state = created;
+      }
+    }
+    return _state;
+  }
+
+  /// Whether this component delegates its mutable state to a [State] object.
+  bool get hasExternalState => _attachedState != null;
+
+  /// The attached [State] object when [createState] is overridden.
+  State? get state => _attachedState;
+
+  /// Transfers the existing [State] from [previous] to this component instance
+  /// during reconciliation and points [State.widget] at `this`.
+  void adoptStateFrom(StatefulComponent previous) {
+    final existing = previous._state;
+    if (existing != null) {
+      _state = existing;
+      _stateResolved = true;
+      existing._widget = this;
+    }
+  }
+
+  /// Notifies the attached [State] that its component configuration changed.
+  void notifyDidUpdateWidget(StatefulComponent oldWidget) {
+    _state?.didUpdateWidget(oldWidget);
+  }
+
+  /// Preserve the component instance by default for compatibility with
+  /// stateful components that keep mutable fields on the component itself.
+  /// Components using an external [State] still adopt that state into the fresh
+  /// component instance during parent reconciliation.
   @override
   bool get preserveState => true;
 
   @override
+  void attach(void Function() scheduleRender) {
+    super.attach(scheduleRender);
+    _attachedState?._attach(scheduleRender);
+  }
+
+  @override
+  void ensureInitialized() {
+    final s = _attachedState;
+    if (s != null) {
+      if (s._initialized) return;
+      s._initialized = true;
+      s.initState();
+      return;
+    }
+    super.ensureInitialized();
+  }
+
+  @override
+  View build() {
+    final s = _attachedState;
+    if (s != null) return s.build();
+    throw UnimplementedError(
+      '$runtimeType must override either build() or createState().',
+    );
+  }
+
+  @override
+  void didMount() {
+    _attachedState?.didMount();
+  }
+
+  @override
+  void didUpdate() {
+    _attachedState?.didUpdate();
+  }
+
+  @override
+  void willUnmount() {
+    final s = _state;
+    if (s != null) {
+      s._mounted = false;
+      s.willUnmount();
+      s.dispose();
+    }
+  }
+
+  @override
+  @Deprecated(
+    'Use createState() and State<T> instead. This hook will be removed in 1.7.0.',
+  )
   void updateFrom(covariant StatefulComponent<TProps> next) {
     _props = next._props;
   }
@@ -163,8 +274,11 @@ typedef TypedStatefulComponent<TProps> = StatefulComponent<TProps>;
 /// Supports optional strongly-typed [TProps] by default (`StatelessComponent<MyProps>`),
 /// while remaining usable without type arguments (`StatelessComponent`).
 abstract class StatelessComponent<TProps> extends FlintComponent {
-  /// Creates a stateless component with optional strongly-typed [props].
-  StatelessComponent([TProps? props]) : _props = props;
+  /// Creates a stateless component with optional strongly-typed [props] and
+  /// identity [key].
+  StatelessComponent([TProps? props, Object? key])
+      : _props = props,
+        super(key: key);
 
   final TProps? _props;
 
@@ -186,4 +300,66 @@ class FunctionalComponent extends StatelessComponent {
   /// Builds this component by calling [builder].
   @override
   View build() => builder();
+}
+
+/// Mutable state object for a [StatefulComponent] that overrides `createState()`.
+///
+/// Preserved across parent rebuilds while [widget] (and [component]) is
+/// automatically updated to the newest [T] instance before [didUpdateWidget]
+/// and [build].
+abstract class State<T extends StatefulComponent> {
+  StatefulComponent? _widget;
+  void Function()? _scheduleRender;
+  bool _initialized = false;
+  bool _mounted = true;
+
+  /// The current configuration component for this state object.
+  T get widget => _widget as T;
+
+  /// Alias for [widget] matching Flint's component terminology.
+  T get component => _widget as T;
+
+  /// Whether this state object is currently mounted in the tree.
+  bool get mounted => _mounted;
+
+  /// Whether this state is running in a browser JS runtime.
+  bool get isBrowser => const bool.fromEnvironment('dart.library.js_interop');
+
+  /// Whether this state is running on the server (SSR / VM).
+  bool get isServer => !isBrowser;
+
+  void _attach(void Function() scheduleRender) {
+    _scheduleRender = scheduleRender;
+    _mounted = true;
+  }
+
+  /// Applies [update] and schedules a rerender of this widget's subtree.
+  void setState(FlintStateUpdater update, {bool render = true}) {
+    update();
+    if (!render || !_mounted) return;
+    _scheduleRender?.call();
+  }
+
+  /// Universal synchronous hook called once before the first [build] on both
+  /// server (SSR) and browser client.
+  void initState() {}
+
+  /// Called after the widget is first mounted in the browser DOM.
+  void didMount() {}
+
+  /// Called before [build] whenever the parent rebuilds this widget with a new
+  /// instance of the same runtime type.
+  void didUpdateWidget(covariant T oldWidget) {}
+
+  /// Called after the widget finishes updating in the browser DOM.
+  void didUpdate() {}
+
+  /// Called before the widget is removed from the tree.
+  void willUnmount() {}
+
+  /// Called when this state object is permanently removed from the tree.
+  void dispose() {}
+
+  /// Builds this widget's renderable output using [widget] and local state.
+  View build();
 }

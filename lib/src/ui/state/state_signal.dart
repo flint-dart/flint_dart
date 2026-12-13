@@ -140,6 +140,9 @@ class StateSignalListener<T> extends StatefulComponent {
   }
 
   @override
+  @Deprecated(
+    'Use createState() and State<T> instead. This hook will be removed in 1.7.0.',
+  )
   void updateFrom(covariant StateSignalListener<T> next) {
     signal = next.signal;
     builder = next.builder;

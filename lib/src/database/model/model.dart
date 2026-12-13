@@ -547,6 +547,14 @@ abstract class Model<T extends Model<T>> {
   /// Get loaded relation
   R? getRelation<R>(String name) => getAttribute<R>(name);
 
+  /// Get a loaded hasMany / belongsToMany relation as a typed `List<R>`.
+  List<R> getRelationList<R>(String name) {
+    final value = _attributes[name];
+    if (value is List<R>) return value;
+    if (value is List) return value.whereType<R>().toList();
+    return <R>[];
+  }
+
   dynamic _coerceModelValueForRequestedType<R>(dynamic value) {
     final requestedType = R.toString();
 
@@ -745,6 +753,7 @@ abstract class Model<T extends Model<T>> {
 
       for (final group in byType.values) {
         final sample = group.first;
+        sample._registerRelationLoaders();
         final loaderKey = '${sample.runtimeType.toString()}.$rootRelation';
         final loader = relationLoaders[loaderKey];
         if (loader == null) {
@@ -847,6 +856,8 @@ abstract class Model<T extends Model<T>> {
     };
   }
 
+  static String _relationLookupKey(dynamic value) => value.toString();
+
   /// Load belongsTo relationship
   Future<void> _loadBelongsTo(
     List<Model> parents,
@@ -857,42 +868,46 @@ abstract class Model<T extends Model<T>> {
 
     // Collect foreign key values
     final fkValues = <dynamic>{};
-    final parentMap = <dynamic, Model>{};
 
     for (final parent in parents) {
       final fkValue = parent.getAttribute(definition.foreignKey);
       if (fkValue != null) {
         fkValues.add(fkValue);
-        parentMap[fkValue] = parent;
       }
     }
 
-    if (fkValues.isEmpty) return;
+    if (fkValues.isEmpty) {
+      for (final parent in parents) {
+        parent.setAttribute(definition.name, null);
+      }
+      return;
+    }
 
-    // Fetch related models
+    // Fetch related models using the active transaction on the loaded parents
     final relatedModel = relatedFactory();
-    if (_trx != null) relatedModel.useTransaction(_trx!);
+    final activeTrx = parents.first._trx;
+    if (activeTrx != null) relatedModel.useTransaction(activeTrx);
     final relatedQuery = relatedModel.resetQuery().qb;
     _applyRelationColumns(relatedQuery, config, [definition.ownerKey]);
     final relatedResults = await relatedQuery
         .whereIn(definition.ownerKey, fkValues.toList())
         .get();
-    // Map related models by their owner key
-    final relatedMap = <dynamic, Model>{};
+    // Map related models by normalized owner key (handles int/String mismatches)
+    final relatedMap = <String, Model>{};
     for (final result in relatedResults) {
       final related = relatedFactory().fromMap(convertDatabaseTypes(result));
       final key = related.getAttribute(definition.ownerKey);
       if (key != null) {
-        relatedMap[key] = related;
+        relatedMap[_relationLookupKey(key)] = related;
       }
     }
 
     // Assign to parents
     for (final parent in parents) {
       final fkValue = parent.getAttribute(definition.foreignKey);
-      if (fkValue != null && relatedMap.containsKey(fkValue)) {
-        parent.setAttribute(definition.name, relatedMap[fkValue]);
-      }
+      final matched =
+          fkValue != null ? relatedMap[_relationLookupKey(fkValue)] : null;
+      parent.setAttribute(definition.name, matched);
     }
   }
 
@@ -906,43 +921,48 @@ abstract class Model<T extends Model<T>> {
 
     // Collect parent IDs
     final parentIds = <dynamic>{};
-    final parentMap = <dynamic, Model>{};
 
     for (final parent in parents) {
       final parentId = parent.id;
       if (parentId != null) {
         parentIds.add(parentId);
-        parentMap[parentId] = parent;
       }
     }
 
-    if (parentIds.isEmpty) return;
+    if (parentIds.isEmpty) {
+      for (final parent in parents) {
+        parent.setAttribute(definition.name, null);
+      }
+      return;
+    }
 
-    // Fetch related models
+    // Fetch related models using the active transaction on the loaded parents
     final relatedModel = relatedFactory();
-    if (_trx != null) relatedModel.useTransaction(_trx!);
+    final activeTrx = parents.first._trx;
+    if (activeTrx != null) relatedModel.useTransaction(activeTrx);
     final relatedQuery = relatedModel.resetQuery().qb;
     _applyRelationColumns(relatedQuery, config, [definition.foreignKey]);
     final relatedResults = await relatedQuery
         .whereIn(definition.foreignKey, parentIds.toList())
         .get();
 
-    // Map related models by foreign key
-    final relatedMap = <dynamic, Model>{};
+    // Map related models by normalized foreign key
+    final relatedMap = <String, Model>{};
     for (final result in relatedResults) {
       final related = relatedFactory().fromMap(convertDatabaseTypes(result));
       final fkValue = related.getAttribute(definition.foreignKey);
-      if (fkValue != null && !relatedMap.containsKey(fkValue)) {
-        relatedMap[fkValue] = related;
+      if (fkValue != null) {
+        final lookupKey = _relationLookupKey(fkValue);
+        relatedMap.putIfAbsent(lookupKey, () => related);
       }
     }
 
     // Assign to parents
     for (final parent in parents) {
       final parentId = parent.id;
-      if (parentId != null && relatedMap.containsKey(parentId)) {
-        parent.setAttribute(definition.name, relatedMap[parentId]);
-      }
+      final matched =
+          parentId != null ? relatedMap[_relationLookupKey(parentId)] : null;
+      parent.setAttribute(definition.name, matched);
     }
   }
 
@@ -956,49 +976,50 @@ abstract class Model<T extends Model<T>> {
 
     // Collect parent IDs
     final parentIds = <dynamic>{};
-    final parentMap = <dynamic, List<Model>>{};
+    final parentMap = <String, List<Model>>{};
 
     for (final parent in parents) {
       final parentId = parent.id;
       if (parentId != null) {
         parentIds.add(parentId);
-        parentMap.putIfAbsent(parentId, () => []).add(parent);
+        parentMap.putIfAbsent(_relationLookupKey(parentId), () => []).add(parent);
       }
     }
 
     if (parentIds.isEmpty) {
       for (final parent in parents) {
-        parent.setAttribute(definition.name, []);
+        parent.setAttribute(definition.name, definition.castList(const []));
       }
       return;
     }
 
-    // Fetch related models
+    // Fetch related models using the active transaction on the loaded parents
     final relatedModel = relatedFactory();
-    if (_trx != null) relatedModel.useTransaction(_trx!);
+    final activeTrx = parents.first._trx;
+    if (activeTrx != null) relatedModel.useTransaction(activeTrx);
     final relatedQuery = relatedModel.resetQuery().qb;
     _applyRelationColumns(relatedQuery, config, [definition.foreignKey]);
     final relatedResults = await relatedQuery
         .whereIn(definition.foreignKey, parentIds.toList())
         .get();
 
-    // Group related models by foreign key
-    final groupedMap = <dynamic, List<Model>>{};
+    // Group related models by normalized foreign key
+    final groupedMap = <String, List<Model>>{};
     for (final result in relatedResults) {
       final related = relatedFactory().fromMap(convertDatabaseTypes(result));
       final fkValue = related.getAttribute(definition.foreignKey);
       if (fkValue != null) {
-        groupedMap.putIfAbsent(fkValue, () => []).add(related);
+        groupedMap.putIfAbsent(_relationLookupKey(fkValue), () => []).add(related);
       }
     }
 
-    // Assign to parents
-    for (final entry in parentMap.entries) {
-      final parentId = entry.key;
-      final relatedList = groupedMap[parentId] ?? [];
-      for (final parent in entry.value) {
-        parent.setAttribute(definition.name, relatedList);
-      }
+    // Assign runtime-typed lists to parents
+    for (final parent in parents) {
+      final parentId = parent.id;
+      final relatedList = parentId == null
+          ? const <Model>[]
+          : (groupedMap[_relationLookupKey(parentId)] ?? const <Model>[]);
+      parent.setAttribute(definition.name, definition.castList(relatedList));
     }
   }
 
@@ -1027,7 +1048,7 @@ abstract class Model<T extends Model<T>> {
   ) async {
     // Simplified - you can implement this later
     for (final parent in parents) {
-      parent.setAttribute(definition.name, []);
+      parent.setAttribute(definition.name, definition.castList(const []));
     }
   }
 
@@ -1039,7 +1060,7 @@ abstract class Model<T extends Model<T>> {
   ) async {
     // Simplified - you can implement this later
     for (final parent in parents) {
-      parent.setAttribute(definition.name, []);
+      parent.setAttribute(definition.name, definition.castList(const []));
     }
   }
 

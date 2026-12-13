@@ -163,6 +163,9 @@ class Terminal extends StatefulComponent {
   }
 
   @override
+  @Deprecated(
+    'Use createState() and State<T> instead. This hook will be removed in 1.7.0.',
+  )
   void updateFrom(covariant Terminal next) {
     final oldController = controller;
     final endpointChanged = websocketUrl != next.websocketUrl;

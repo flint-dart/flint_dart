@@ -10,6 +10,7 @@ class PageHeader extends FlintElement {
     String? description,
     Object? breadcrumbs,
     Object? actions,
+    bool compact = false,
     String? className,
     Map<String, Object?> props = const {},
     Map<String, Object?> style = const {},
@@ -19,12 +20,12 @@ class PageHeader extends FlintElement {
           props: mergeComponentProps(
             props,
             className: className,
-            defaultStyle: const {
+            defaultStyle: {
               'display': 'flex',
               'align-items': 'flex-start',
               'justify-content': 'space-between',
               'gap': '16px',
-              'margin-bottom': '20px',
+              'margin-bottom': compact ? '14px' : '20px',
             },
             dartStyle: dartStyle,
             style: style,
@@ -33,16 +34,24 @@ class PageHeader extends FlintElement {
             FlintElement(
               'div',
               props: const {
-                'style': {'display': 'grid', 'gap': '6px'},
+                // `min-width: 0` lets the title column shrink so long
+                // descriptions wrap instead of pushing the action buttons past
+                // the right edge of the viewport (where they cannot be clicked).
+                'style': {
+                  'display': 'grid',
+                  'gap': '6px',
+                  'min-width': 0,
+                  'flex': '1 1 auto',
+                },
               },
               children: [
                 if (breadcrumbs != null) toFlintNode(breadcrumbs),
                 FlintElement(
                   'h1',
-                  props: const {
+                  props: {
                     'style': {
                       'margin': 0,
-                      'font-size': '28px',
+                      'font-size': compact ? '20px' : '28px',
                       'line-height': 1.2,
                       'color': 'var(--color-text, inherit)',
                     },
@@ -52,9 +61,10 @@ class PageHeader extends FlintElement {
                 if (description != null)
                   FlintElement(
                     'p',
-                    props: const {
+                    props: {
                       'style': {
                         'margin': 0,
+                        'font-size': compact ? '13px' : '14px',
                         'color': 'var(--color-muted, #667085)'
                       },
                     },

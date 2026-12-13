@@ -30,4 +30,8 @@ class RelationDefinition<T extends Model<T>> {
     this.relatedPivotKey,
     this.foreignPivotKey,
   });
+
+  /// Creates a runtime-typed `List<T>` from loaded relation models so
+  /// `getRelation<List<T>>(name)` matches `List<T>` without manual casting.
+  List<T> castList(Iterable<Model> items) => items.whereType<T>().toList();
 }

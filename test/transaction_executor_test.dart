@@ -11,6 +11,9 @@ class _RecordingConnection extends MySqlConnectionWrapper {
   bool began = false;
   bool committed = false;
   bool rolledBack = false;
+  int beginCount = 0;
+  int commitCount = 0;
+  int rollbackCount = 0;
 
   @override
   bool get isConnected => true;
@@ -35,13 +38,22 @@ class _RecordingConnection extends MySqlConnectionWrapper {
   }
 
   @override
-  Future<void> beginTransaction() async => began = true;
+  Future<void> beginTransaction() async {
+    began = true;
+    beginCount++;
+  }
 
   @override
-  Future<void> commit() async => committed = true;
+  Future<void> commit() async {
+    committed = true;
+    commitCount++;
+  }
 
   @override
-  Future<void> rollback() async => rolledBack = true;
+  Future<void> rollback() async {
+    rolledBack = true;
+    rollbackCount++;
+  }
 
   @override
   Future<void> close() async {}
@@ -109,5 +121,95 @@ void main() {
     expect(users, hasLength(1));
     expect(transactional.queries.single, contains('name = ?'));
     expect(global.queries, isEmpty);
+  });
+
+  test('DB.transaction scopes all work to its transaction executor', () async {
+    final connection = _RecordingConnection(
+      rows: const [
+        {'id': 'user-1', 'name': 'Ada'},
+      ],
+    );
+    DB.overrideConnection(connection);
+
+    final user = await DB.transaction((transaction) async {
+      final created = await _TransactionUser()
+          .useTransaction(transaction)
+          .create({'id': 'user-1', 'name': 'Ada'});
+      final rows = await DB.query(
+        'SELECT * FROM transaction_users WHERE id = ?',
+        positionalParams: ['user-1'],
+      );
+
+      expect(rows.single['name'], 'Ada');
+      return created;
+    });
+
+    expect(user?.getAttribute<String>('name'), 'Ada');
+    expect(connection.began, isTrue);
+    expect(connection.committed, isTrue);
+    expect(connection.rolledBack, isFalse);
+    expect(connection.executions, isEmpty);
+    expect(connection.queries, hasLength(3));
+  });
+
+  test('nested DB.transaction reuses the active transaction', () async {
+    final connection = _RecordingConnection();
+    DB.overrideConnection(connection);
+
+    await DB.transaction((_) async {
+      await DB.transaction((_) async {});
+    });
+
+    expect(connection.began, isTrue);
+    expect(connection.committed, isTrue);
+    expect(connection.rolledBack, isFalse);
+    expect(connection.beginCount, 1);
+    expect(connection.commitCount, 1);
+    expect(connection.rollbackCount, 0);
+  });
+
+  test('nested database scopes keep transactions isolated per connection',
+      () async {
+    final primary = _RecordingConnection();
+    final secondary = _RecordingConnection();
+
+    await DB.scope(primary, () async {
+      await DB.transaction((_) async {
+        await DB.query('SELECT primary_before');
+
+        await DB.scope(secondary, () async {
+          await DB.transaction((_) async {
+            await DB.query('SELECT secondary');
+          });
+        });
+
+        await DB.query('SELECT primary_after');
+      });
+    });
+
+    expect(primary.queries, ['SELECT primary_before', 'SELECT primary_after']);
+    expect(secondary.queries, ['SELECT secondary']);
+    expect(primary.beginCount, 1);
+    expect(primary.commitCount, 1);
+    expect(primary.rollbackCount, 0);
+    expect(secondary.beginCount, 1);
+    expect(secondary.commitCount, 1);
+    expect(secondary.rollbackCount, 0);
+  });
+
+  test('DB.transaction rolls back when its callback fails', () async {
+    final connection = _RecordingConnection();
+    DB.overrideConnection(connection);
+
+    await expectLater(
+      DB.transaction((_) async {
+        throw StateError('callback failed');
+      }),
+      throwsA(isA<StateError>()),
+    );
+
+    expect(connection.began, isTrue);
+    expect(connection.committed, isFalse);
+    expect(connection.rolledBack, isTrue);
   });
 }
