@@ -13,6 +13,9 @@ class SidebarItem {
   /// Optional leading icon or element.
   final Object? icon;
 
+  /// Optional trailing content, such as a count badge.
+  final Object? badge;
+
   /// Whether this item is currently selected.
   final bool active;
 
@@ -36,6 +39,7 @@ class SidebarItem {
     required this.label,
     required this.href,
     this.icon,
+    this.badge,
     this.active = false,
     this.disabled = false,
     this.className,
@@ -45,11 +49,24 @@ class SidebarItem {
   });
 }
 
+/// A titled group of navigation items, rendered by [Sidebar.groups].
+class SidebarGroup {
+  /// Group heading; omitted for an untitled group.
+  final String? title;
+
+  /// Navigation items inside the group.
+  final List<SidebarItem> items;
+
+  /// Creates a titled navigation group.
+  const SidebarGroup({this.title, this.items = const []});
+}
+
 /// Vertical navigation sidebar with active and collapsed states.
 class Sidebar extends FlintElement {
   /// Creates a sidebar from navigation [items].
   Sidebar({
     List<SidebarItem> items = const [],
+    List<SidebarGroup> groups = const [],
     String? activePath,
     bool collapsed = false,
     String? className,
@@ -60,6 +77,7 @@ class Sidebar extends FlintElement {
     String? activeItemClassName,
     Map<String, Object?> itemStyle = const {},
     Map<String, Object?> activeItemStyle = const {},
+    Map<String, Object?> groupHeaderStyle = const {},
     DartStyle? itemDartStyle,
     DartStyle? activeItemDartStyle,
     void Function(Object event)? onToggle,
@@ -90,10 +108,26 @@ class Sidebar extends FlintElement {
                   const [],
                 ),
               ),
-            for (final item in items)
-              _sidebarLink(
-                item,
-                active: item.active || item.href == activePath,
+            for (final group in groups) ...[
+              if (group.title != null && !collapsed)
+                FlintElement(
+                  'div',
+                  props: {
+                    'style': {
+                      'padding': '12px 12px 4px',
+                      'font-size': '11px',
+                      'font-weight': 700,
+                      'letter-spacing': '0.04em',
+                      'text-transform': 'uppercase',
+                      'color': 'var(--color-muted, #667085)',
+                      ...groupHeaderStyle,
+                    },
+                  },
+                  children: [FlintText(group.title!)],
+                ),
+              ..._links(
+                group.items,
+                activePath: activePath,
                 collapsed: collapsed,
                 itemClassName: itemClassName,
                 activeItemClassName: activeItemClassName,
@@ -102,8 +136,47 @@ class Sidebar extends FlintElement {
                 itemDartStyle: itemDartStyle,
                 activeItemDartStyle: activeItemDartStyle,
               ),
+            ],
+            ..._links(
+              items,
+              activePath: activePath,
+              collapsed: collapsed,
+              itemClassName: itemClassName,
+              activeItemClassName: activeItemClassName,
+              itemStyle: itemStyle,
+              activeItemStyle: activeItemStyle,
+              itemDartStyle: itemDartStyle,
+              activeItemDartStyle: activeItemDartStyle,
+            ),
           ],
         );
+
+  static List<FlintElement> _links(
+    List<SidebarItem> items, {
+    required String? activePath,
+    required bool collapsed,
+    required String? itemClassName,
+    required String? activeItemClassName,
+    required Map<String, Object?> itemStyle,
+    required Map<String, Object?> activeItemStyle,
+    required DartStyle? itemDartStyle,
+    required DartStyle? activeItemDartStyle,
+  }) {
+    return [
+      for (final item in items)
+        _sidebarLink(
+          item,
+          active: item.active || item.href == activePath,
+          collapsed: collapsed,
+          itemClassName: itemClassName,
+          activeItemClassName: activeItemClassName,
+          itemStyle: itemStyle,
+          activeItemStyle: activeItemStyle,
+          itemDartStyle: itemDartStyle,
+          activeItemDartStyle: activeItemDartStyle,
+        ),
+    ];
+  }
 
   static FlintElement _sidebarLink(
     SidebarItem item, {
@@ -152,7 +225,15 @@ class Sidebar extends FlintElement {
       ),
       children: [
         if (item.icon != null) toFlintNode(item.icon),
-        if (!collapsed) FlintText(item.label),
+        if (!collapsed)
+          FlintElement(
+            'span',
+            props: const {
+              'style': {'flex': '1', 'min-width': '0'},
+            },
+            children: [FlintText(item.label)],
+          ),
+        if (!collapsed && item.badge != null) toFlintNode(item.badge),
       ],
     );
   }

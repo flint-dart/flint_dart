@@ -166,6 +166,9 @@ class RichTextEditor extends StatefulComponent {
   late final String _id;
 
   @override
+  @Deprecated(
+    'Use createState() and State<T> instead. This hook will be removed in 1.7.0.',
+  )
   void updateFrom(covariant RichTextEditor next) {}
 
   @override

@@ -52,6 +52,9 @@ class HtmlContent extends StatefulComponent {
   String get _mountId => id ?? _generatedId;
 
   @override
+  @Deprecated(
+    'Use createState() and State<T> instead. This hook will be removed in 1.7.0.',
+  )
   void updateFrom(covariant HtmlContent next) {
     html = next.html;
     id = next.id;

@@ -2,6 +2,36 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.6.9] - 2026-12-13
+
+### Fixed
+- **Pooled MySQL transaction connection affinity**:
+  - Keep one pooled connection leased for the full transaction so inserts, read-backs, commits, and rollbacks all use the same connection.
+  - Scope global `DB` operations to the active transaction executor and reuse active transactions for nested `DB.transaction` calls.
+
+## [1.6.8] - 2026-12-04
+
+### Changed
+- **Stateful component migration**:
+  - Marked the legacy `updateFrom(...)` hook as deprecated. New stateful components should use `createState()`; `updateFrom(...)` is scheduled for removal in 1.7.0.
+- **State API guidance**:
+  - Clarified that Flint preserves the `State<T>` object and attaches it to a fresh component instance, so constructor inputs update without copying the old component.
+
+## [1.6.7] - 2026-12-04
+
+### Fixed
+- **Browser UI component reconciliation**:
+  - Reconcile fragments through a stable, layout-transparent DOM wrapper so conditional siblings are not dropped when a fragment is empty.
+  - Replace component boundary nodes when a rebuilt component is not preserved, reconcile keyed children by identity, and retain state for existing `StatefulComponent` subclasses by default.
+- **Eager-loaded model relations**:
+  - Normalize relation lookup keys, use the active parent transaction when loading relations, and assign typed empty or populated relation lists consistently.
+
+### Added
+- **Optional `State<T>` lifecycle for stateful components**:
+  - Add `createState()`, state adoption, update hooks, and optional component keys while keeping legacy component-owned state preservation enabled by default.
+- **UI layout and styling options**:
+  - Add grid row templates, CSS custom properties, sidebar groups and badges, shell style overrides, and separate `Wrap` spacing controls.
+
 ## [1.6.6] - 2026-12-01
 
 ### Changed

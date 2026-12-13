@@ -1,5 +1,7 @@
 doc/api/**
 example/doc/api/**
+AGENTS.md
+doc/AGENTS.md
 logs/**
 example/logs/**
 pubspec_overrides.yaml

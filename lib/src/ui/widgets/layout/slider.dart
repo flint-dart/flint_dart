@@ -70,6 +70,9 @@ class Slider extends StatefulComponent {
   }
 
   @override
+  @Deprecated(
+    'Use createState() and State<T> instead. This hook will be removed in 1.7.0.',
+  )
   void updateFrom(covariant Slider next) {
     // Keep slides list fresh
     if (next.slides.length != slides.length) {

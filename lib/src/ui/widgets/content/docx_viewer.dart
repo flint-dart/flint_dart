@@ -67,6 +67,9 @@ class DocxViewer extends StatefulComponent {
   int _activeMatchIndex = 0;
 
   @override
+  @Deprecated(
+    'Use createState() and State<T> instead. This hook will be removed in 1.7.0.',
+  )
   void updateFrom(covariant DocxViewer next) {
     final changed = src != next.src;
     src = next.src;

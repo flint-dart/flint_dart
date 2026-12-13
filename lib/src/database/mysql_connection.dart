@@ -2,7 +2,8 @@
 import 'dart:async';
 
 import 'package:flint_dart/logs.dart';
-import 'package:flint_dart/src/database/db_driver.dart';
+import 'package:flint_dart/src/database/db.dart';
+import 'package:flint_dart/src/database/db_transaction.dart';
 import 'package:flint_dart/src/database/db_wrapper.dart';
 import 'package:mysql_dart/mysql_dart.dart';
 
@@ -66,7 +67,8 @@ class MySqlConnectionWrapper implements DBWrapper {
       _connected = true;
       _lastError = null;
       _startKeepAliveTimer();
-      Log.debug('[DB] MySQL connected to $db@$host:$port (pool: $_maxConnections)');
+      Log.debug(
+          '[DB] MySQL connected to $db@$host:$port (pool: $_maxConnections)');
     } catch (e) {
       _connected = false;
       _lastError = e.toString();
@@ -288,20 +290,45 @@ class MySqlConnectionWrapper implements DBWrapper {
 
   /// Execute within a transaction
   Future<void> transaction(Future<void> Function() action) async {
-    await runExclusive(() async {
+    await runTransaction((_) => action());
+  }
+
+  Future<T> runTransaction<T>(
+    Future<T> Function(DBTransaction transaction) action,
+  ) {
+    return runExclusive(() async {
       if (!isConnected) {
         throw Exception('MySQL not connected. Last error: $_lastError');
       }
 
+      final pool = _pool;
+      if (pool == null) {
+        return _runTransactionOn(this, action);
+      }
+
+      return pool.withConnection((connection) {
+        final executor = _PooledMySqlTransactionExecutor(connection);
+        return _runTransactionOn(executor, action);
+      });
+    });
+  }
+
+  Future<T> _runTransactionOn<T>(
+    DBWrapper executor,
+    Future<T> Function(DBTransaction transaction) action,
+  ) {
+    return DB.scope(executor, () async {
+      await executor.beginTransaction();
       try {
-        await beginTransaction();
-        await action();
-        await commit();
-      } catch (e) {
-        await rollback();
+        final result = await action(DBTransaction(executor));
+        await executor.commit();
+        return result;
+      } catch (e, stack) {
+        await executor.rollback();
+        Log.error('Transaction failed', error: e, stackTrace: stack);
         rethrow;
       }
-    });
+    }, transactional: true);
   }
 
   @override
@@ -533,4 +560,94 @@ class MySqlConnectionWrapper implements DBWrapper {
         msg.contains('eof') ||
         msg.contains('can not prepare stmt');
   }
+}
+
+class _PooledMySqlTransactionExecutor implements DBWrapper {
+  _PooledMySqlTransactionExecutor(this._connection);
+
+  final MySQLConnection _connection;
+
+  @override
+  DBDriver get driver => DBDriver.mysql;
+
+  @override
+  bool get isConnected => _connection.connected;
+
+  @override
+  Future<void> beginTransaction() => execute('START TRANSACTION');
+
+  @override
+  Future<void> commit() => execute('COMMIT');
+
+  @override
+  Future<void> rollback() => execute('ROLLBACK');
+
+  @override
+  Future<List<Map<String, dynamic>>> query(
+    String sql, {
+    List<dynamic>? positionalParams,
+    Map<String, dynamic>? namedParams,
+  }) async {
+    final (normalizedSql, params) = _processParameters(
+      sql,
+      positionalParams,
+      namedParams,
+    );
+    final result = params.isEmpty
+        ? await _connection.execute(normalizedSql)
+        : await _connection.execute(normalizedSql, params);
+    return result.rows.map((row) => row.assoc()).toList();
+  }
+
+  @override
+  Future<void> execute(
+    String sql, {
+    List<dynamic>? positionalParams,
+    Map<String, dynamic>? namedParams,
+  }) async {
+    final (normalizedSql, params) = _processParameters(
+      sql,
+      positionalParams,
+      namedParams,
+    );
+    if (params.isEmpty) {
+      await _connection.execute(normalizedSql);
+    } else {
+      await _connection.execute(normalizedSql, params);
+    }
+  }
+
+  @override
+  Future<dynamic> getLastInsertId(String tableName, String primaryKey) async {
+    final rows = await query('SELECT LAST_INSERT_ID() AS id');
+    if (rows.isEmpty) return null;
+    final id = rows.first['id'];
+    if (id is BigInt) return id.toInt();
+    if (id is String) return int.tryParse(id) ?? id;
+    return id;
+  }
+
+  (String, List<dynamic>) _processParameters(
+    String sql,
+    List<dynamic>? positionalParams,
+    Map<String, dynamic>? namedParams,
+  ) {
+    if (namedParams != null && namedParams.isNotEmpty) {
+      final params = <dynamic>[];
+      final normalizedSql = sql.replaceAllMapped(RegExp(r':(\w+)'), (match) {
+        final name = match.group(1)!;
+        if (!namedParams.containsKey(name)) {
+          throw ArgumentError('Named parameter :$name not provided');
+        }
+        params.add(namedParams[name]);
+        return '?';
+      });
+      return (normalizedSql, params);
+    }
+
+    return (sql, positionalParams ?? const []);
+  }
+
+  @override
+  Future<void> close() async {}
 }
