@@ -4,6 +4,7 @@ import 'package:flint_ai/flint_ai.dart';
 import 'cache/cache_manager.dart';
 import 'database/db.dart';
 import 'database/db_wrapper.dart';
+import 'middleware/request_id_middleware.dart';
 import 'request.dart';
 import 'response.dart';
 import 'websocket/websocket.dart';
@@ -79,6 +80,9 @@ class Context {
 
   bool get isHttp => res != null;
   bool get isWebSocket => socket != null;
+
+  /// Returns the correlation request ID attached by [RequestIdMiddleware], or `null`.
+  String? get requestId => read<RequestId>()?.value;
 
   bool hasExtra(Object key) => extras.containsKey(key);
 

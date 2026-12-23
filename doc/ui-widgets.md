@@ -1201,3 +1201,65 @@ When reviewing a Flint UI change:
    be HTTP-only.
 10. Confirm generated browser bundles are rebuilt through `flint web` or
     `flint build` after source changes.
+
+
+## `DartStyle`, `ErrorBoundary`, Semantic & SVG Primitives (v1.7.0+)
+
+### Grid, Utility, `@container`, `xxl`, and Inline `StyleKeyframes`
+
+`DartStyle` supports `gridColumn`, `gridRow`, `gridArea`, `alignSelf`, `justifySelf`, `placeItems`, `placeContent`, `filter`, `pointerEvents`, `userSelect`, `visibility`, `xxl` (`1536px`), CSS `@container` queries, and inline `StyleKeyframes`:
+
+```dart
+Container(
+  dartStyle: DartStyle(
+    containerType: 'inline-size',
+    containerName: 'card',
+    containerQueries: {
+      '(min-width: 420px)': const DartStyle(
+        flexDirection: FlexDirection.row,
+        gap: '20px',
+      ),
+    },
+    keyframes: StyleKeyframes.fromTo(
+      name: 'card-enter',
+      from: const DartStyle(opacity: 0),
+      to: const DartStyle(opacity: 1),
+    ),
+    animation: 'card-enter 250ms ease-out forwards',
+  ),
+  child: Text('Responsive card'),
+)
+```
+
+### `ErrorBoundary`
+
+Catch SSR/build errors in child components and render a fallback view:
+
+```dart
+ErrorBoundary(
+  fallback: (error, _) => Container(child: Text('Could not render widget.')),
+  child: RiskyWidget(),
+)
+```
+
+### Semantic Landmarks & Inline SVG
+
+Use `Header`, `Footer`, `Main`, `Nav`, `Article`, `Aside`, and inline `Svg` (`SvgPath`, `SvgCircle`, `SvgRect`, `SvgLine`, `SvgGroup`):
+
+```dart
+Main(
+  children: [
+    Header(
+      child: Nav(
+        child: Svg(
+          width: 24,
+          height: 24,
+          viewBox: '0 0 24 24',
+          stroke: 'currentColor',
+          children: [SvgPath(d: 'M5 12h14')],
+        ),
+      ),
+    ),
+  ],
+)
+```

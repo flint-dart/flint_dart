@@ -8,3 +8,6 @@ export 'src/middleware/cache_middleware.dart';
 export 'src/middleware/anti_sql_injection_middleware.dart';
 export 'src/middleware/rich_text_upload_middleware.dart';
 export 'src/middleware/security_middleware.dart';
+export 'src/middleware/rate_limiter_middleware.dart';
+export 'src/middleware/csrf_middleware.dart';
+export 'src/middleware/request_id_middleware.dart';

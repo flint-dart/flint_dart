@@ -1,6 +1,13 @@
 import 'package:flint_dart/flint_ui_server.dart';
 import 'package:test/test.dart';
 
+class _ThrowingComponent extends StatelessComponent {
+  @override
+  View build() {
+    throw StateError('boom in child');
+  }
+}
+
 void main() {
   group('FlintServerRenderer', () {
     test('renders text, elements, attributes, and styles safely', () {
@@ -83,6 +90,25 @@ void main() {
       expect(html, isNot(contains('_flintCanvasController')));
       expect(html, isNot(contains('_flintThreeSceneController')));
       expect(html, isNot(contains('onClick')));
+    });
+
+    test('ErrorBoundary catches child component errors and renders fallback',
+        () {
+      Object? capturedError;
+      final html = const FlintServerRenderer().render(
+        ErrorBoundary(
+          onError: (err, _) => capturedError = err,
+          fallback: (err, _) => Container(
+            props: const {'className': 'fallback'},
+            child: Text('Recovered: $err'),
+          ),
+          child: _ThrowingComponent(),
+        ),
+      );
+
+      expect(capturedError, isA<StateError>());
+      expect(html, contains('class="fallback"'));
+      expect(html, contains('Recovered: Bad state: boom in child'));
     });
   });
 }

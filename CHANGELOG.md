@@ -2,6 +2,35 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.7.0] - 2026-12-23
+
+### Added
+- **General-purpose Rate Limiter Middleware (`RateLimiterMiddleware`)**:
+  - Added `RateLimiterMiddleware` with `RateLimitAlgorithm.fixedWindow` and `RateLimitAlgorithm.slidingWindow`, convenience factories (`perMinute`, `perHour`, `strict`), custom `keyBuilder`, `prefix`, `skip`, `onLimitExceeded`, standard `X-RateLimit-*` / `Retry-After` headers, and WebSocket (`ctx.res == null`) safety.
+  - Added `MemoryRateLimitStore`, `CacheRateLimitStore` (with optional `useAppCache: true`), and `RedisRateLimitStore.withSender`.
+- **CSRF Protection Middleware (`CsrfMiddleware`)**:
+  - Added double-submit cookie CSRF protection (`XSRF-TOKEN`) with constant-time validation from headers (`x-csrf-token` / `x-xsrf-token`) or `_csrf` form/JSON body fields, `CsrfMiddleware.tokenOf(ctx)`, `skip`, and `onInvalidToken`.
+- **Observability & Production Middleware**:
+  - Added `RequestIdMiddleware` (`X-Request-Id` generation/propagation and `ctx.requestId` on `Context`).
+  - Enhanced `LoggerMiddleware` with `structured: true` JSON logging, `skip`, `extraFields`, custom `sink`, and automatic `requestId` correlation.
+- **Built-in Health & Readiness Endpoints (`HealthCheck` / `app.healthCheck`)**:
+  - Added `HealthCheck.liveness()`, `HealthCheck.readiness()` (probing DB, cache/Redis, storage, and custom checks with timeout + `200`/`503` status), and `FlintHealthExtension.healthCheck(...)` for inline `/health` and `/ready` registration.
+- **Testing & Server Lifecycle**:
+  - Added in-memory `FlintTestClient` and `FlintTestResponse` (`package:flint_dart/testing.dart` and `package:flint_dart/flint_dart.dart`) with JSON/form encoding, bearer auth, and persistent cookie jar.
+  - Added `app.onShutdown(...)` hooks, in-flight request draining via `app.close(...)`, and `SIGINT`/`SIGTERM` graceful shutdown handling in `_runServer`.
+- **ORM & Database Enhancements**:
+  - Implemented `belongsToMany` and `hasManyThrough` eager relation loading (plus `Relations.hasManyThrough(...)`) with active transaction propagation.
+  - Added keyset `cursorPaginate(...)` and `chunk(...)` on `QueryBuilder` and `Model`.
+  - Added opt-in soft deletes (`Table(softDeletes: true)`, `withTrashed()`, `onlyTrashed()`, `restore()`, `forceDelete()`, `isTrashed`) on `Table` and `Model`.
+- **Flint UI & `DartStyle` Enhancements**:
+  - Added `gridColumn`, `gridRow`, `gridArea`, `alignSelf`, `justifySelf`, `placeItems`, `placeContent`, `filter`, `pointerEvents`, `userSelect`, `visibility`, `Breakpoint.xxl` (`1536px`), CSS `@container` queries (`containerType`, `containerName`, `containerQueries`), and inline `keyframes` (`StyleKeyframes`) support on `DartStyle`.
+  - Added `StyleKeyframes.animation(...)` shorthand builder in `stylesheet.dart`.
+  - Added `ErrorBoundary` component with SSR fallback handling in `FlintServerRenderer`.
+  - Added semantic HTML landmark widgets (`Header`, `Footer`, `Main`, `Nav`, `Article`, `Aside`) and inline SVG primitives (`Svg`, `SvgPath`, `SvgCircle`, `SvgRect`, `SvgLine`, `SvgGroup`).
+- **CLI & DevX Commands**:
+  - Added `flint routes` (`RoutesCommand`) to list HTTP and WebSocket routes in `lib/routes` as an aligned table or `--json`.
+  - Added `flint doctor` (`DoctorCommand`) to validate `pubspec.yaml`, `.env`, database, cache/Redis, storage, and routes configuration.
+
 ## [1.6.9] - 2026-12-13
 
 ### Fixed

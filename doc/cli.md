@@ -1034,3 +1034,24 @@ dart run flint_dart:flint build --linux
   exist.
 - `--db-export` and `--db-table-export` require `mysqldump` or `pg_dump` in
   `PATH`.
+
+
+## `flint routes` & `flint doctor` (v1.7.0+)
+
+### `flint routes`
+
+List all HTTP and WebSocket routes parsed from `lib/routes`:
+
+```bash
+flint routes
+flint routes --method=GET
+flint routes --json
+```
+
+### `flint doctor`
+
+Validate `pubspec.yaml`, `.env`, database (`DB_DRIVER`, `DB_NAME`), cache (`CACHE_DRIVER`, Redis env vars), storage (`STORAGE_DRIVER`, S3/MinIO env vars), and `lib/routes` before running or deploying:
+
+```bash
+flint doctor
+```

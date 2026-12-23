@@ -624,4 +624,109 @@ void main() {
       expect(node.children.single, isA<Text>());
     });
   });
+
+  group('DartStyle grid, utility, and xxl properties', () {
+    test('serializes grid placement, alignment, and utility properties', () {
+      const base = DartStyle(
+        gridColumn: 'span 2 / span 2',
+        gridRow: '1 / 3',
+        gridArea: 'hero',
+        alignSelf: 'center',
+        justifySelf: 'stretch',
+        placeItems: 'center',
+        placeContent: 'space-between',
+        filter: 'blur(8px)',
+        pointerEvents: 'none',
+        userSelect: 'none',
+        visibility: 'hidden',
+      );
+
+      final map = base.toMap();
+      expect(map['grid-column'], 'span 2 / span 2');
+      expect(map['grid-row'], '1 / 3');
+      expect(map['grid-area'], 'hero');
+      expect(map['align-self'], 'center');
+      expect(map['justify-self'], 'stretch');
+      expect(map['place-items'], 'center');
+      expect(map['place-content'], 'space-between');
+      expect(map['filter'], 'blur(8px)');
+      expect(map['pointer-events'], 'none');
+      expect(map['user-select'], 'none');
+      expect(map['visibility'], 'hidden');
+
+      final merged = base.merge(const DartStyle(
+        gridColumn: '1 / -1',
+        pointerEvents: 'auto',
+        xxl: DartStyle(maxWidth: '1440px'),
+      ));
+      expect(merged.toMap()['grid-column'], '1 / -1');
+      expect(merged.toMap()['pointer-events'], 'auto');
+      expect(merged.toMap()['grid-row'], '1 / 3');
+      expect(merged.hasBreakpoints, isTrue);
+      expect(merged.breakpointStyles[Breakpoint.xxl]?.maxWidth, '1440px');
+    });
+
+    test('mergeComponentProps emits @media (min-width: 1536px) for xxl', () {
+      final props = mergeComponentProps(
+        const {},
+        dartStyle: const DartStyle(
+          width: '100%',
+          xxl: DartStyle(maxWidth: '1440px'),
+        ),
+      );
+
+      expect(props['_flintStyleCss'], contains('@media (min-width: 1536px)'));
+      expect(props['_flintStyleCss'], contains('max-width: 1440px !important'));
+    });
+
+    test('mergeComponentProps emits inline StyleKeyframes in scoped css', () {
+      final kf = StyleKeyframes.fromTo(
+        name: 'inline-pulse',
+        from: const DartStyle(opacity: 0.5),
+        to: const DartStyle(opacity: 1.0),
+      );
+      final props = mergeComponentProps(
+        const {},
+        dartStyle: DartStyle(
+          keyframes: kf,
+          animation: kf.animation(
+            duration: const Duration(seconds: 2),
+            iterationCount: 'infinite',
+          ),
+        ),
+      );
+
+      expect(props['style'], {
+        'animation': 'inline-pulse 2000ms ease infinite',
+      });
+      expect(props['_flintStyleCss'], contains('@keyframes inline-pulse'));
+      expect(props['_flintStyleCss'], contains('from { opacity: 0.5; }'));
+      expect(props['_flintStyleCss'], contains('to { opacity: 1.0; }'));
+    });
+
+    test('mergeComponentProps emits @container queries and container properties',
+        () {
+      final props = mergeComponentProps(
+        const {},
+        dartStyle: const DartStyle(
+          containerType: 'inline-size',
+          containerName: 'card',
+          containerQueries: {
+            '(min-width: 420px)': DartStyle(
+              flexDirection: FlexDirection.row,
+              gap: '20px',
+            ),
+          },
+        ),
+      );
+
+      expect(props['style'], {
+        'container-type': 'inline-size',
+        'container-name': 'card',
+      });
+      expect(props['_flintStyleCss'], contains('@container (min-width: 420px)'));
+      expect(props['_flintStyleCss'], contains('flex-direction: row !important'));
+      expect(props['_flintStyleCss'], contains('gap: 20px !important'));
+    });
+  });
 }

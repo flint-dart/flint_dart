@@ -12,7 +12,10 @@ enum Breakpoint {
   lg(1024),
 
   /// Extra-large screens, starting at 1280px.
-  xl(1280);
+  xl(1280),
+
+  /// 2X-large screens, starting at 1536px.
+  xxl(1536);
 
   /// Minimum viewport width for this breakpoint.
   final int minWidth;
@@ -624,6 +627,27 @@ class StyleKeyframes {
       from: const DartStyle(opacity: 0, transform: 'scale(0.95)'),
       to: const DartStyle(opacity: 1, transform: 'scale(1)'),
     );
+  }
+
+  /// Builds a CSS `animation` shorthand string referencing [name].
+  String animation({
+    Duration duration = const Duration(milliseconds: 300),
+    String timingFunction = 'ease',
+    Duration? delay,
+    Object? iterationCount,
+    String? direction,
+    String? fillMode,
+  }) {
+    final parts = <String>[
+      name,
+      '${duration.inMilliseconds}ms',
+      timingFunction,
+      if (delay != null) '${delay.inMilliseconds}ms',
+      if (iterationCount != null) iterationCount.toString(),
+      if (direction != null) direction,
+      if (fillMode != null) fillMode,
+    ];
+    return parts.join(' ');
   }
 
   /// Compiled CSS `@keyframes` text.

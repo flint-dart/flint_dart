@@ -8,6 +8,7 @@ import 'package:flint_dart/src/cli/db_commands.dart';
 import 'package:flint_dart/src/cli/db_admin_commands.dart';
 import 'package:flint_dart/src/cli/db_seed_command.dart';
 import 'package:flint_dart/src/cli/deploy_globe_command.dart';
+import 'package:flint_dart/src/cli/doctor_command.dart';
 import 'package:flint_dart/src/cli/generate_docs_command.dart';
 import 'package:flint_dart/src/cli/make_controller_command.dart';
 import 'package:flint_dart/src/cli/make_docker_command.dart';
@@ -20,6 +21,7 @@ import 'package:flint_dart/src/cli/make_resource_command.dart';
 import 'package:flint_dart/src/cli/make_route_command.dart';
 import 'package:flint_dart/src/cli/make_seeder_command.dart';
 import 'package:flint_dart/src/cli/make_ui_command.dart';
+import 'package:flint_dart/src/cli/routes_command.dart';
 import 'package:flint_dart/src/cli/stop_port_command.dart';
 import 'package:flint_dart/src/cli/update_command.dart';
 import 'package:flint_dart/src/cli/upgrade_command.dart';
@@ -59,6 +61,8 @@ final Map<String, FlintCommand> commands = {
   '--make-route': MakeRouteCommand(),
   '--make-page': MakePageCommand(),
   '--make-ui': MakeUiCommand(),
+  'routes': RoutesCommand(),
+  'doctor': DoctorCommand(),
   '-v': VersionCommand(),
   '--v': VersionCommand(),
 };
@@ -88,6 +92,8 @@ final Map<String, String> aliasCommands = {
   'db:user:create': '--db-user-create',
   'db:export': '--db-export',
   'db:table:export': '--db-table-export',
+  'route:list': 'routes',
+  'routes:list': 'routes',
   'db-create': '--db-create',
   'db-user-create': '--db-user-create',
   'db-export': '--db-export',

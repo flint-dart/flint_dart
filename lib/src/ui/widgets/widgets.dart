@@ -21,6 +21,7 @@ export 'data/timeline.dart';
 export 'data/usage_meter.dart';
 export 'data/chart.dart';
 export 'feedback/alert.dart';
+export 'feedback/error_boundary.dart';
 export 'feedback/spinner.dart';
 export 'feedback/status_badge.dart';
 export 'forms/checkbox.dart';
@@ -80,6 +81,8 @@ export 'primitives/link.dart';
 export 'primitives/media_preview_stub.dart'
     if (dart.library.js_interop) 'primitives/media_preview.dart';
 export 'primitives/row.dart';
+export 'primitives/semantic.dart';
+export 'primitives/svg.dart';
 export 'primitives/table_elements.dart';
 export 'primitives/text.dart';
 export 'primitives/three_scene_stub.dart'

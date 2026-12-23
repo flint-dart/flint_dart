@@ -130,6 +130,19 @@ String _scopedCss(String className, DartStyle style) {
       '@media (min-width: ${entry.key.minWidth}px) { .$className { $body; } }',
     );
   }
+
+  for (final entry in (style.containerQueries ?? const <String, DartStyle>{}).entries) {
+    final body = _styleToCssImportant(entry.value.toMap());
+    if (body.isEmpty) continue;
+    chunks.add(
+      '@container ${entry.key} { .$className { $body; } }',
+    );
+  }
+
+  final kfCss = style.keyframes?.cssText ?? '';
+  if (kfCss.isNotEmpty) {
+    chunks.add(kfCss);
+  }
   return chunks.join('\n');
 }
 
@@ -144,6 +157,10 @@ String _scopedCssBody(DartStyle style) {
     ...style.breakpointStyles.entries.map(
       (entry) => '${entry.key.name}:${styleToCss(entry.value.toMap())}',
     ),
+    ...(style.containerQueries ?? const <String, DartStyle>{}).entries.map(
+      (entry) => 'cq:${entry.key}:${styleToCss(entry.value.toMap())}',
+    ),
+    if (style.keyframes != null) 'kf:${style.keyframes!.cssText}',
   ].join('|');
 }
 

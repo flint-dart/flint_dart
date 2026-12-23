@@ -85,5 +85,23 @@ void main() {
       expect(darkVars.containsKey('--flint-color-text'), true);
       expect(darkVars.containsKey('--flint-color-ink'), true);
     });
+
+    test('StyleKeyframes builds @keyframes CSS and typed animation shorthand',
+        () {
+      final fade = StyleKeyframes.fadeIn(name: 'hero-fade');
+      expect(fade.cssText, contains('@keyframes hero-fade'));
+      expect(fade.cssText, contains('from { opacity: 0.0; }'));
+      expect(fade.cssText, contains('to { opacity: 1.0; }'));
+      expect(
+        fade.animation(
+          duration: const Duration(milliseconds: 450),
+          timingFunction: 'ease-out',
+          delay: const Duration(milliseconds: 100),
+          iterationCount: 1,
+          fillMode: 'forwards',
+        ),
+        'hero-fade 450ms ease-out 100ms 1 forwards',
+      );
+    });
   });
 }

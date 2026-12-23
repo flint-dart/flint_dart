@@ -1280,6 +1280,7 @@ class Flint {
       await _runSeedersIfEnabled();
       await _registerJobSchedulesIfConfigured();
       server = await HttpServer.bind(InternetAddress.anyIPv4, port);
+      _activeServer = server;
       Log.info(
           '[FLINT] Server Worker running on http://localhost:$port (PID: $pid)');
 
@@ -1291,16 +1292,76 @@ class Flint {
     }
 
     // Handle graceful shutdown for the worker process
-    ProcessSignal.sigint.watch().listen((_) async {
-      Log.debug('\n[FLINT] Worker shutting down...');
-      await server?.close(force: true);
-      await closeRedis();
+    final signalSubs = <StreamSubscription<ProcessSignal>>[];
+    Future<void> handleSignal(ProcessSignal signal) async {
+      Log.debug('\n[FLINT] Worker shutting down (${signal.name})...');
+      for (final sub in signalSubs) {
+        await sub.cancel();
+      }
+      await close();
       exit(0);
-    });
+    }
+
+    signalSubs.add(ProcessSignal.sigint.watch().listen(handleSignal));
+    if (!Platform.isWindows) {
+      signalSubs.add(ProcessSignal.sigterm.watch().listen(handleSignal));
+    }
 
     await for (var req in server) {
       unawaited(_handleIncomingRequest(req));
     }
+  }
+
+  HttpServer? _activeServer;
+  int _inFlightRequests = 0;
+  bool _isShuttingDown = false;
+  Completer<void>? _drainCompleter;
+  final List<FutureOr<void> Function()> _shutdownHooks = [];
+
+  /// Registers a callback invoked during [close] for graceful cleanup.
+  void onShutdown(FutureOr<void> Function() hook) {
+    _shutdownHooks.add(hook);
+  }
+
+  /// Gracefully drains in-flight requests, runs [onShutdown] hooks, and closes
+  /// the HTTP server, jobs runtime, database connections, and Redis cache.
+  Future<void> close({
+    Duration drainTimeout = const Duration(seconds: 10),
+    bool force = false,
+  }) async {
+    if (_isShuttingDown) return;
+    _isShuttingDown = true;
+
+    final server = _activeServer;
+    _activeServer = null;
+    if (server != null) {
+      await server.close(force: force);
+    }
+
+    if (_inFlightRequests > 0) {
+      _drainCompleter = Completer<void>();
+      try {
+        await _drainCompleter!.future.timeout(drainTimeout);
+      } on TimeoutException {
+        Log.warning(
+          '[FLINT] Shutdown drain timed out with $_inFlightRequests in-flight request(s).',
+        );
+      }
+    }
+
+    for (final hook in _shutdownHooks) {
+      try {
+        await hook();
+      } catch (e, st) {
+        Log.debug('[FLINT] Shutdown hook error: $e\n$st');
+      }
+    }
+
+    stopJobs();
+    if (autoConnectDb && DB.isConnected) {
+      await DB.close();
+    }
+    await closeRedis();
   }
 
   Future<void> _ensureMigrationsIfEnabled() async {
@@ -1475,65 +1536,76 @@ class Flint {
 
   /// Dispatches requests to WebSockets or HTTP Routes
   Future<void> _handleIncomingRequest(HttpRequest req) async {
-    await _ensureCacheReady();
-
-    // ===== WebSocket check =====
-    if (WebSocketTransformer.isUpgradeRequest(req)) {
-      await _handleWebSocketUpgrade(req);
-      return;
-    }
-
-    // ===== HTTP Request handling =====
-    final request = Request(req);
-    final response = Response(
-      req.response,
-      request: request,
-      flintPageServerRenderer: _flintPageServerRenderer,
-      serverRenderFlintPages: _serverRenderFlintPages,
-    );
-
-    final normalizedPath = normalizePath(request.path);
-
-    final handler =
-        _router.match(request.method, normalizedPath, request.params);
-
-    final pipeline = _middlewares.fold<Handler>(
-      handler ??
-          ((ctx) async {
-            final res = ctx.res;
-            if (res == null) return null;
-            return res.send('404 Not Found', status: 404);
-          }),
-      (prev, middleware) => middleware.handle(prev),
-    );
-
-    final ctx = Context(req: request, res: response);
-    ctx.write<FlintAi>(_ai);
-    ctx.write<CacheStore>(cache);
-
+    _inFlightRequests++;
     try {
-      final result = await pipeline(ctx);
-      if (!response.isClosed && result != null) {
-        await _applyHandlerResult(result, response);
+      await _ensureCacheReady();
+
+      // ===== WebSocket check =====
+      if (WebSocketTransformer.isUpgradeRequest(req)) {
+        await _handleWebSocketUpgrade(req);
+        return;
       }
-      if (!response.isClosed) {
-        await response.close();
-      }
-    } catch (e, st) {
-      if (!response.isClosed) {
-        try {
-          response.raw.statusCode = HttpStatus.internalServerError;
-          response.raw.write('Internal Server Error: $e');
-        } on StateError {
-          // Headers were already sent; best effort is to close the response.
+
+      // ===== HTTP Request handling =====
+      final request = Request(req);
+      final response = Response(
+        req.response,
+        request: request,
+        flintPageServerRenderer: _flintPageServerRenderer,
+        serverRenderFlintPages: _serverRenderFlintPages,
+      );
+
+      final normalizedPath = normalizePath(request.path);
+
+      final handler =
+          _router.match(request.method, normalizedPath, request.params);
+
+      final pipeline = _middlewares.fold<Handler>(
+        handler ??
+            ((ctx) async {
+              final res = ctx.res;
+              if (res == null) return null;
+              return res.send('404 Not Found', status: 404);
+            }),
+        (prev, middleware) => middleware.handle(prev),
+      );
+
+      final ctx = Context(req: request, res: response);
+      ctx.write<FlintAi>(_ai);
+      ctx.write<CacheStore>(cache);
+
+      try {
+        final result = await pipeline(ctx);
+        if (!response.isClosed && result != null) {
+          await _applyHandlerResult(result, response);
         }
-        try {
+        if (!response.isClosed) {
           await response.close();
-        } on StateError {
-          // Underlying response was already closed externally.
         }
+      } catch (e, st) {
+        if (!response.isClosed) {
+          try {
+            response.raw.statusCode = HttpStatus.internalServerError;
+            response.raw.write('Internal Server Error: $e');
+          } on StateError {
+            // Headers were already sent; best effort is to close the response.
+          }
+          try {
+            await response.close();
+          } on StateError {
+            // Underlying response was already closed externally.
+          }
+        }
+        Log.debug('[FLINT] ❌ Handler error: $e\n$st');
       }
-      Log.debug('[FLINT] ❌ Handler error: $e\n$st');
+    } finally {
+      _inFlightRequests--;
+      if (_isShuttingDown &&
+          _inFlightRequests == 0 &&
+          _drainCompleter != null &&
+          !_drainCompleter!.isCompleted) {
+        _drainCompleter!.complete();
+      }
     }
   }
 
