@@ -469,12 +469,51 @@ abstract class Model<T extends Model<T>> {
   /// Reset query builder
   T resetQuery() {
     _queryBuilder = null;
+    _trashedScope = _TrashedScope.withoutTrashed;
     return this as T;
+  }
+
+  _TrashedScope _trashedScope = _TrashedScope.withoutTrashed;
+
+  /// Whether this model uses soft deletes (`deleted_at`).
+  bool get usesSoftDeletes => table.softDeletes;
+
+  /// Column name storing the soft-delete timestamp.
+  String get deletedAtColumn => table.deletedAtColumn;
+
+  /// Whether this model instance is currently soft-deleted.
+  bool get isTrashed => getAttribute(deletedAtColumn) != null;
+
+  /// Include soft-deleted records in the current query.
+  T withTrashed() {
+    _trashedScope = _TrashedScope.withTrashed;
+    return this as T;
+  }
+
+  /// Query only soft-deleted records.
+  T onlyTrashed() {
+    _trashedScope = _TrashedScope.onlyTrashed;
+    return this as T;
+  }
+
+  void _applySoftDeleteScope() {
+    if (!usesSoftDeletes) return;
+    switch (_trashedScope) {
+      case _TrashedScope.withoutTrashed:
+        qb.whereNull(deletedAtColumn);
+        break;
+      case _TrashedScope.onlyTrashed:
+        qb.whereNotNull(deletedAtColumn);
+        break;
+      case _TrashedScope.withTrashed:
+        break;
+    }
   }
 
   // ========== BASIC CRUD ==========
 
   Future<T?> find(dynamic id) async {
+    _applySoftDeleteScope();
     final map = await qb.where(primaryKey, "=", id).first();
     resetQuery();
     if (map == null) return null;
@@ -482,6 +521,7 @@ abstract class Model<T extends Model<T>> {
   }
 
   Future<T?> firstWhere(String key, dynamic value) async {
+    _applySoftDeleteScope();
     final map = await qb.where(key, "=", value).first();
     resetQuery();
     if (map == null) return null;
@@ -489,12 +529,14 @@ abstract class Model<T extends Model<T>> {
   }
 
   Future<List<T>> getWhere(String key, dynamic value) async {
+    _applySoftDeleteScope();
     final results = await qb.where(key, "=", value).get();
     resetQuery();
     return results.map((map) => fromMap(convertDatabaseTypes(map))).toList();
   }
 
   Future<List<T>> get() async {
+    _applySoftDeleteScope();
     final results = await qb.get();
     final models =
         results.map((map) => fromMap(convertDatabaseTypes(map))).toList();
@@ -509,6 +551,7 @@ abstract class Model<T extends Model<T>> {
   }
 
   Future<T?> first() async {
+    _applySoftDeleteScope();
     final result = await qb.first();
     if (result == null) {
       resetQuery();
@@ -1046,9 +1089,83 @@ abstract class Model<T extends Model<T>> {
     RelationDefinition definition,
     RelationConfig? config,
   ) async {
-    // Simplified - you can implement this later
+    final pivotTable = definition.pivotTable;
+    final foreignPivotKey = definition.foreignPivotKey;
+    final relatedPivotKey = definition.relatedPivotKey;
+    if (pivotTable == null ||
+        foreignPivotKey == null ||
+        relatedPivotKey == null) {
+      for (final parent in parents) {
+        parent.setAttribute(definition.name, definition.castList(const []));
+      }
+      return;
+    }
+
+    final parentKeys = <dynamic>{};
     for (final parent in parents) {
-      parent.setAttribute(definition.name, definition.castList(const []));
+      final key = parent.getAttribute(definition.foreignKey);
+      if (key != null) parentKeys.add(key);
+    }
+
+    if (parentKeys.isEmpty) {
+      for (final parent in parents) {
+        parent.setAttribute(definition.name, definition.castList(const []));
+      }
+      return;
+    }
+
+    final activeTrx = parents.first._trx;
+    final pivotRows = await QueryBuilder(table: pivotTable, executor: activeTrx)
+        .select([foreignPivotKey, relatedPivotKey])
+        .whereIn(foreignPivotKey, parentKeys.toList())
+        .get();
+
+    final relatedIds = <dynamic>{};
+    for (final row in pivotRows) {
+      final relatedId = row[relatedPivotKey];
+      if (relatedId != null) relatedIds.add(relatedId);
+    }
+
+    if (relatedIds.isEmpty) {
+      for (final parent in parents) {
+        parent.setAttribute(definition.name, definition.castList(const []));
+      }
+      return;
+    }
+
+    final relatedModel = definition.relatedFactory();
+    if (activeTrx != null) relatedModel.useTransaction(activeTrx);
+    final relatedQuery = relatedModel.resetQuery().qb;
+    _applyRelationColumns(relatedQuery, config, [definition.ownerKey]);
+    final relatedResults = await relatedQuery
+        .whereIn(definition.ownerKey, relatedIds.toList())
+        .get();
+
+    final relatedMap = <String, Model>{};
+    for (final result in relatedResults) {
+      final related =
+          definition.relatedFactory().fromMap(convertDatabaseTypes(result));
+      final key = related.getAttribute(definition.ownerKey);
+      if (key != null) {
+        relatedMap[_relationLookupKey(key)] = related;
+      }
+    }
+
+    final groupedMap = <String, List<Model>>{};
+    for (final row in pivotRows) {
+      final pKey = row[foreignPivotKey];
+      final rKey = row[relatedPivotKey];
+      if (pKey == null || rKey == null) continue;
+      final related = relatedMap[_relationLookupKey(rKey)];
+      if (related == null) continue;
+      groupedMap.putIfAbsent(_relationLookupKey(pKey), () => []).add(related);
+    }
+
+    for (final parent in parents) {
+      final key = parent.getAttribute(definition.foreignKey);
+      final matched =
+          key != null ? (groupedMap[_relationLookupKey(key)] ?? const []) : const <Model>[];
+      parent.setAttribute(definition.name, definition.castList(matched));
     }
   }
 
@@ -1058,9 +1175,86 @@ abstract class Model<T extends Model<T>> {
     RelationDefinition definition,
     RelationConfig? config,
   ) async {
-    // Simplified - you can implement this later
+    final throughTable = definition.pivotTable;
+    final firstKey = definition.foreignPivotKey;
+    final secondLocalKey = definition.relatedPivotKey ?? 'id';
+    if (throughTable == null || firstKey == null) {
+      for (final parent in parents) {
+        parent.setAttribute(definition.name, definition.castList(const []));
+      }
+      return;
+    }
+
+    final parentKeys = <dynamic>{};
     for (final parent in parents) {
-      parent.setAttribute(definition.name, definition.castList(const []));
+      final key = parent.getAttribute(definition.foreignKey);
+      if (key != null) parentKeys.add(key);
+    }
+
+    if (parentKeys.isEmpty) {
+      for (final parent in parents) {
+        parent.setAttribute(definition.name, definition.castList(const []));
+      }
+      return;
+    }
+
+    final activeTrx = parents.first._trx;
+    final throughRows =
+        await QueryBuilder(table: throughTable, executor: activeTrx)
+            .select([firstKey, secondLocalKey])
+            .whereIn(firstKey, parentKeys.toList())
+            .get();
+
+    final throughIds = <dynamic>{};
+    for (final row in throughRows) {
+      final id = row[secondLocalKey];
+      if (id != null) throughIds.add(id);
+    }
+
+    if (throughIds.isEmpty) {
+      for (final parent in parents) {
+        parent.setAttribute(definition.name, definition.castList(const []));
+      }
+      return;
+    }
+
+    final relatedModel = definition.relatedFactory();
+    if (activeTrx != null) relatedModel.useTransaction(activeTrx);
+    final relatedQuery = relatedModel.resetQuery().qb;
+    _applyRelationColumns(relatedQuery, config, [definition.ownerKey]);
+    final relatedResults = await relatedQuery
+        .whereIn(definition.ownerKey, throughIds.toList())
+        .get();
+
+    final relatedByThroughKey = <String, List<Model>>{};
+    for (final result in relatedResults) {
+      final related =
+          definition.relatedFactory().fromMap(convertDatabaseTypes(result));
+      final fk = related.getAttribute(definition.ownerKey);
+      if (fk != null) {
+        relatedByThroughKey
+            .putIfAbsent(_relationLookupKey(fk), () => [])
+            .add(related);
+      }
+    }
+
+    final groupedMap = <String, List<Model>>{};
+    for (final row in throughRows) {
+      final pKey = row[firstKey];
+      final tKey = row[secondLocalKey];
+      if (pKey == null || tKey == null) continue;
+      final matches = relatedByThroughKey[_relationLookupKey(tKey)];
+      if (matches == null || matches.isEmpty) continue;
+      groupedMap
+          .putIfAbsent(_relationLookupKey(pKey), () => [])
+          .addAll(matches);
+    }
+
+    for (final parent in parents) {
+      final key = parent.getAttribute(definition.foreignKey);
+      final matched =
+          key != null ? (groupedMap[_relationLookupKey(key)] ?? const []) : const <Model>[];
+      parent.setAttribute(definition.name, definition.castList(matched));
     }
   }
 
@@ -1337,6 +1531,7 @@ abstract class Model<T extends Model<T>> {
 
   /// Paginate results.
   Future<Map<String, dynamic>> paginate(int page, [int perPage = 15]) async {
+    _applySoftDeleteScope();
     final result = await qb.paginate(page, perPage);
     final modelData = (result['data'] as List<Map<String, dynamic>>)
         .map((map) => fromMap(convertDatabaseTypes(map)))
@@ -1359,8 +1554,59 @@ abstract class Model<T extends Model<T>> {
     };
   }
 
+  /// Keyset / cursor-based pagination returning typed models.
+  Future<Map<String, dynamic>> cursorPaginate({
+    int perPage = 15,
+    dynamic cursor,
+    String cursorColumn = 'id',
+    bool descending = false,
+  }) async {
+    _applySoftDeleteScope();
+    final result = await qb.cursorPaginate(
+      perPage: perPage,
+      cursor: cursor,
+      cursorColumn: cursorColumn,
+      descending: descending,
+    );
+    final modelData = (result['data'] as List<Map<String, dynamic>>)
+        .map((map) => fromMap(convertDatabaseTypes(map)))
+        .toList();
+
+    resetQuery();
+    return {
+      'data': modelData,
+      'perPage': result['perPage'],
+      'nextCursor': result['nextCursor'],
+      'hasMore': result['hasMore'],
+    };
+  }
+
+  /// Processes models in keyset-paginated batches of [size].
+  Future<void> chunk(
+    int size,
+    FutureOr<bool?> Function(List<T> models) callback, {
+    String cursorColumn = 'id',
+  }) async {
+    try {
+      _applySoftDeleteScope();
+      await qb.chunk(
+        size,
+        (rows) {
+          final models = rows
+              .map((map) => fromMap(convertDatabaseTypes(map)))
+              .toList();
+          return callback(models);
+        },
+        cursorColumn: cursorColumn,
+      );
+    } finally {
+      resetQuery();
+    }
+  }
+
   /// Count matching rows without loading the whole result set.
   Future<int> count([String column = '*']) async {
+    _applySoftDeleteScope();
     final result = await qb.count(column);
     resetQuery();
     return result;
@@ -1594,12 +1840,11 @@ abstract class Model<T extends Model<T>> {
       if (value is Enum) return value = value.name;
       return value;
     });
-    final fields = insertMap.keys.join(', ');
-
     if (DB.driver == DBDriver.postgres) {
+      final fields = insertMap.keys.map((k) => '"$k"').join(', ');
       final placeholders = insertMap.keys.map((k) => ':$k').join(', ');
       final sql = '''
-      INSERT INTO ${table.name} ($fields)
+      INSERT INTO "${table.name}" ($fields)
       VALUES ($placeholders)
       RETURNING *
       ''';
@@ -1609,10 +1854,11 @@ abstract class Model<T extends Model<T>> {
       setAttributes(converted);
       return fromMap(converted);
     } else {
+      final fields = insertMap.keys.map((k) => '`$k`').join(', ');
       final placeholders =
           List.generate(insertMap.length, (_) => '?').join(', ');
       final sql = '''
-      INSERT INTO ${table.name} ($fields)
+      INSERT INTO `${table.name}` ($fields)
       VALUES ($placeholders)
       ''';
 
@@ -1621,7 +1867,7 @@ abstract class Model<T extends Model<T>> {
       if (idColumn.isAutoIncrement) {
         final lastId = await DB.getLastInsertId(table.name, idColumn.name);
         final result = await runQuery(
-          'SELECT * FROM ${table.name} WHERE ${idColumn.name} = ?',
+          'SELECT * FROM `${table.name}` WHERE `${idColumn.name}` = ?',
           positionalParams: [lastId],
         );
         final converted = convertDatabaseTypes(result.first);
@@ -1916,8 +2162,31 @@ abstract class Model<T extends Model<T>> {
     return results;
   }
 
-  /// Delete this model.
+  /// Delete this model (soft-deletes when [usesSoftDeletes] is `true`).
   Future<bool> delete([dynamic id]) async {
+    if (usesSoftDeletes) {
+      final currentId = this.id ?? id;
+      if (currentId == null) return false;
+      final now = DateTime.now().toUtc();
+      if (DB.driver == DBDriver.mysql) {
+        await runExecute(
+          'UPDATE ${table.name} SET $deletedAtColumn = ? WHERE $primaryKey = ?',
+          positionalParams: [now, currentId],
+        );
+      } else {
+        await runExecute(
+          'UPDATE ${table.name} SET $deletedAtColumn = :deletedAt WHERE $primaryKey = :id',
+          namedParams: {'deletedAt': now, 'id': currentId},
+        );
+      }
+      setAttribute(deletedAtColumn, now);
+      return true;
+    }
+    return await forceDelete(id);
+  }
+
+  /// Permanently delete this model even when [usesSoftDeletes] is `true`.
+  Future<bool> forceDelete([dynamic id]) async {
     final currentId = this.id ?? id;
     if (currentId == null) return false;
 
@@ -1933,6 +2202,27 @@ abstract class Model<T extends Model<T>> {
       );
     }
 
+    return true;
+  }
+
+  /// Restore a soft-deleted model by clearing [deletedAtColumn].
+  Future<bool> restore([dynamic id]) async {
+    final currentId = this.id ?? id;
+    if (currentId == null) return false;
+
+    if (DB.driver == DBDriver.mysql) {
+      await runExecute(
+        'UPDATE ${table.name} SET $deletedAtColumn = NULL WHERE $primaryKey = ?',
+        positionalParams: [currentId],
+      );
+    } else {
+      await runExecute(
+        'UPDATE ${table.name} SET $deletedAtColumn = NULL WHERE $primaryKey = :id',
+        namedParams: {'id': currentId},
+      );
+    }
+
+    setAttribute(deletedAtColumn, null);
     return true;
   }
 
@@ -2194,3 +2484,5 @@ abstract class Model<T extends Model<T>> {
     );
   }
 }
+
+enum _TrashedScope { withoutTrashed, withTrashed, onlyTrashed }

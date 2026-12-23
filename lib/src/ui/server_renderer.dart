@@ -2,6 +2,7 @@ import 'component.dart';
 import 'component_props.dart' as component_props;
 import 'component_registry.dart';
 import 'node.dart';
+import 'widgets/feedback/error_boundary.dart';
 
 /// Renders Flint UI nodes and components to an HTML string on the server.
 class FlintServerRenderer {
@@ -85,7 +86,13 @@ class FlintServerRenderer {
     try {
       component.ensureInitialized();
       return _renderNode(_normalize(component.build()), context);
-    } catch (error) {
+    } catch (error, stackTrace) {
+      if (component is ErrorBoundary) {
+        return _renderNode(
+          _normalize(component.handleError(error, stackTrace)),
+          context,
+        );
+      }
       final errorText = error.toString();
       if (error.runtimeType.toString().contains('LateInitializationError') ||
           errorText.contains('LateInitializationError')) {

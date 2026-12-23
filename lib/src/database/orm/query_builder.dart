@@ -748,6 +748,81 @@ class QueryBuilder {
     };
   }
 
+  /// Keyset / cursor-based pagination that scales without OFFSET scans.
+  Future<Map<String, dynamic>> cursorPaginate({
+    int perPage = 15,
+    dynamic cursor,
+    String cursorColumn = 'id',
+    bool descending = false,
+  }) async {
+    final safePerPage = perPage < 1 ? 15 : perPage;
+    final originalLimit = _limit;
+    final originalOffset = _offset;
+    final originalOrderCount = _orderBys.length;
+    final originalWhereCount = _whereClauses.length;
+    final originalBindings = Map<String, dynamic>.from(_bindings);
+    final originalParamIndex = _paramIndex;
+
+    try {
+      if (cursor != null) {
+        where(cursorColumn, descending ? '<' : '>', cursor);
+      }
+      orderBy(cursorColumn, descending ? 'DESC' : 'ASC');
+      _offset = null;
+      _limit = safePerPage + 1;
+
+      final rows = await get();
+      final hasMore = rows.length > safePerPage;
+      final data = hasMore ? rows.sublist(0, safePerPage) : rows;
+      final nextCursor =
+          hasMore && data.isNotEmpty ? data.last[cursorColumn] : null;
+
+      return {
+        'data': data,
+        'perPage': safePerPage,
+        'nextCursor': nextCursor,
+        'hasMore': hasMore,
+      };
+    } finally {
+      _limit = originalLimit;
+      _offset = originalOffset;
+      _orderBys.length = originalOrderCount;
+      _whereClauses.length = originalWhereCount;
+      _bindings
+        ..clear()
+        ..addAll(originalBindings);
+      _paramIndex = originalParamIndex;
+    }
+  }
+
+  /// Processes rows in keyset-paginated batches of [size] ordered by
+  /// [cursorColumn]. Stops early if [callback] returns `false`.
+  Future<void> chunk(
+    int size,
+    FutureOr<bool?> Function(List<Map<String, dynamic>> rows) callback, {
+    String cursorColumn = 'id',
+  }) async {
+    final safeSize = size < 1 ? 100 : size;
+    dynamic cursor;
+
+    while (true) {
+      final page = await cursorPaginate(
+        perPage: safeSize,
+        cursor: cursor,
+        cursorColumn: cursorColumn,
+      );
+      final rows = page['data'] as List<Map<String, dynamic>>;
+      if (rows.isEmpty) break;
+
+      final shouldContinue = await callback(rows);
+      if (shouldContinue == false) break;
+
+      if (page['hasMore'] != true) break;
+      cursor = page['nextCursor'];
+      if (cursor == null) break;
+    }
+  }
+
   /// INSERT
   Future<void> insert(
     Map<String, dynamic> data, {

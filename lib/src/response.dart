@@ -443,6 +443,7 @@ class Response {
       }
       final hotReloadScript = _hotReloadScript();
       final serviceWorkerScript = _flintServiceWorkerScript();
+      final scrollPreservationScript = _flintScrollPreservationScript();
       final buildOverlayScript = isBuildingPageBundle
           ? _lazyPageBuildOverlayScript(component, blocking: isBlockingBuild)
           : '';
@@ -458,6 +459,7 @@ $headTags
   </head>
   <body>
     <main id="$safeRootId" data-flint-page="$encodedPage" data-flint-flavor="$safeFlavor">$renderedHtml</main>
+$scrollPreservationScript
 $pageScriptTag
 $buildOverlayScript
 $serviceWorkerScript
@@ -1130,6 +1132,119 @@ $hotReloadScript
       return const ['/style.css'];
     }
     return const [];
+  }
+
+  String _flintScrollPreservationScript() {
+    return '''
+    <script>
+      (function () {
+        if (window.__flintScrollPreserveInit) return;
+        window.__flintScrollPreserveInit = true;
+        var PREFIX = 'flint:scroll:';
+        var SELECTOR = '[data-flint-preserve-scroll], [data-sidebar-scroll], aside, [role="complementary"], nav';
+
+        function isScrollable(el) {
+          if (!el || el.nodeType !== 1) return false;
+          if (el.hasAttribute('data-flint-preserve-scroll') || el.hasAttribute('data-sidebar-scroll')) {
+            return true;
+          }
+          var style = window.getComputedStyle ? window.getComputedStyle(el) : null;
+          if (!style) return false;
+          var oy = style.overflowY;
+          var ox = style.overflowX;
+          return (oy === 'auto' || oy === 'scroll' || ox === 'auto' || ox === 'scroll');
+        }
+
+        function resolveKey(el, index) {
+          var explicit = el.getAttribute('data-flint-preserve-scroll') || el.getAttribute('data-sidebar-scroll');
+          if (explicit && explicit !== 'true') return explicit;
+          if (el.id) return 'id:' + el.id;
+          var role = el.getAttribute('role') || el.tagName.toLowerCase();
+          return role + ':' + index;
+        }
+
+        function collectTargets() {
+          var list = [];
+          var seen = new Set();
+          var candidates = document.querySelectorAll(SELECTOR);
+          for (var i = 0; i < candidates.length; i++) {
+            var el = candidates[i];
+            if (isScrollable(el) && !seen.has(el)) {
+              seen.add(el);
+              list.push(el);
+            }
+          }
+          return list;
+        }
+
+        function saveElement(el, index) {
+          var key = resolveKey(el, index);
+          try {
+            window.sessionStorage.setItem(
+              PREFIX + key,
+              JSON.stringify({ top: Math.round(el.scrollTop), left: Math.round(el.scrollLeft) })
+            );
+          } catch (_) {}
+        }
+
+        function saveAll() {
+          var targets = collectTargets();
+          for (var i = 0; i < targets.length; i++) {
+            saveElement(targets[i], i);
+          }
+        }
+
+        function restoreAll() {
+          var targets = collectTargets();
+          for (var i = 0; i < targets.length; i++) {
+            var el = targets[i];
+            if (el.__flintScrollRestored) continue;
+            el.__flintScrollRestored = true;
+            var key = resolveKey(el, i);
+            var raw = null;
+            try {
+              raw = window.sessionStorage.getItem(PREFIX + key);
+            } catch (_) {}
+            if (raw !== null) {
+              try {
+                var parsed = JSON.parse(raw);
+                if (typeof parsed.top === 'number') el.scrollTop = parsed.top;
+                if (typeof parsed.left === 'number') el.scrollLeft = parsed.left;
+              } catch (_) {}
+            } else {
+              var active = el.querySelector('[data-flint-active="true"], [data-sidebar-active="true"], [aria-current="page"]');
+              if (active && typeof active.scrollIntoView === 'function') {
+                active.scrollIntoView({ block: 'nearest' });
+              }
+            }
+          }
+        }
+
+        restoreAll();
+        document.addEventListener('scroll', function (event) {
+          var target = event.target;
+          if (!isScrollable(target)) return;
+          var targets = collectTargets();
+          var idx = targets.indexOf(target);
+          if (idx !== -1) saveElement(target, idx);
+        }, true);
+        document.addEventListener('click', function (event) {
+          var target = event.target;
+          if (!target || !target.closest) return;
+          if (target.closest('a[href]')) saveAll();
+        }, true);
+        window.addEventListener('pagehide', saveAll);
+        window.addEventListener('flint:rendered', restoreAll);
+        window.addEventListener('DOMContentLoaded', restoreAll);
+        if (typeof MutationObserver === 'function' && document.body) {
+          var observer = new MutationObserver(restoreAll);
+          observer.observe(document.body, { childList: true, subtree: true });
+        }
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(restoreAll);
+        }
+      })();
+    </script>''';
   }
 
   String _flintServiceWorkerScript() {

@@ -218,6 +218,7 @@ void createFlintApp(
         builder?.call(page.props) ?? missingPage!.call(page.component);
 
     root.render(component);
+    web.window.dispatchEvent(web.Event('flint:rendered'));
   }
 
   Future<void> renderCurrentLocation() async {

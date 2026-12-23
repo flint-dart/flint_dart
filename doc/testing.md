@@ -862,3 +862,32 @@ Before finishing a test change, check:
   purpose.
 - No test logs, fixtures, or assertions expose passwords, tokens, OTPs,
   cookies, authorization headers, or production credentials.
+
+
+## In-Memory `FlintTestClient` (v1.7.0+)
+
+Test routes, middleware, JSON/form payloads, bearer auth, and cookies without binding a TCP port:
+
+```dart
+import 'package:flint_dart/flint_dart.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test('creates and fetches items', () async {
+    final app = Flint(autoConnectDb: false, enableSwaggerDocs: false);
+    app.post('/items', (ctx) async {
+      final body = await ctx.req.json();
+      ctx.res?.status(201);
+      return ctx.res?.json({'name': body['name']});
+    });
+
+    final client = FlintTestClient(app)..withBearerToken('test-token');
+    final res = await client.post('/items', body: {'name': 'Widget'});
+
+    expect(res.statusCode, 201);
+    expect(res.json()['name'], 'Widget');
+  });
+}
+```
+
+`FlintTestClient` persists `Set-Cookie` headers across requests by default (call `client.clearCookies()` to reset).

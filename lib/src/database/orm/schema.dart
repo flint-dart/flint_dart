@@ -18,29 +18,56 @@ class Table {
   /// Optional list of foreign keys defined in the table.
   final List<ForeignKey> foreignKeys;
 
+  /// Whether models using this table use soft deletes (`deleted_at`).
+  final bool softDeletes;
+
+  /// Column name used for soft deletes. Defaults to `'deleted_at'`.
+  final String deletedAtColumn;
+
   /// Creates a new [Table] definition.
   Table({
     required this.name,
     required List<Column> columns,
     this.indexes = const [],
     this.foreignKeys = const [],
-  }) : columns = _ensureIdColumn(columns);
+    this.softDeletes = false,
+    this.deletedAtColumn = 'deleted_at',
+  }) : columns = _ensureColumns(
+          columns,
+          softDeletes: softDeletes,
+          deletedAtColumn: deletedAtColumn,
+        );
 
-  /// Ensures every table has an `id` column by default (UUID-based).
-  static List<Column> _ensureIdColumn(List<Column> columns) {
-    final hasPrimary = columns.any((c) => c.isPrimaryKey);
+  /// Ensures every table has an `id` column by default (UUID-based), and adds
+  /// [deletedAtColumn] when [softDeletes] is enabled.
+  static List<Column> _ensureColumns(
+    List<Column> columns, {
+    required bool softDeletes,
+    required String deletedAtColumn,
+  }) {
+    final result = List<Column>.from(columns);
+    final hasPrimary = result.any((c) => c.isPrimaryKey);
     if (!hasPrimary) {
-      return [
+      result.insert(
+        0,
         const Column(
           name: 'id',
           type: ColumnType.string,
           isPrimaryKey: true,
           isNullable: false,
         ),
-        ...columns,
-      ];
+      );
     }
-    return columns;
+    if (softDeletes && !result.any((c) => c.name == deletedAtColumn)) {
+      result.add(
+        Column(
+          name: deletedAtColumn,
+          type: ColumnType.timestamp,
+          isNullable: true,
+        ),
+      );
+    }
+    return result;
   }
 }
 

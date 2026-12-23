@@ -246,3 +246,77 @@ See `docs/seeders.md` for the full seeder guide.
 - The migration system can drop columns missing from schema definitions. Be careful when editing `Table` definitions.
 - `Table` auto-adds an `id` if no primary key exists, so generated SQL may include columns not listed in your model file.
 - `Model.create()` auto-generates a UUID for non-auto-increment string primary keys.
+
+
+## Many-to-Many, Cursor Pagination & Soft Deletes (v1.7.0+)
+
+### `belongsToMany` & `hasManyThrough`
+
+```dart
+class Post extends Model<Post> {
+  Post() : super(Post.new);
+
+  @override
+  Map<String, RelationDefinition> get relations => {
+    'tags': Relations.belongsToMany<Tag>(
+      'tags',
+      Tag.new,
+      pivotTable: 'post_tags',
+      foreignPivotKey: 'post_id',
+      relatedPivotKey: 'tag_id',
+    ),
+  };
+}
+
+class Project extends Model<Project> {
+  Project() : super(Project.new);
+
+  @override
+  Map<String, RelationDefinition> get relations => {
+    'deployments': Relations.hasManyThrough<Deployment>(
+      'deployments',
+      Deployment.new,
+      throughTable: 'environments',
+      firstKey: 'project_id',
+      secondKey: 'environment_id',
+    ),
+  };
+}
+```
+
+### Keyset Cursor Pagination & `chunk()`
+
+```dart
+final page = await User().cursorPaginate(perPage: 25, cursor: lastId);
+// page['data'], page['nextCursor'], page['hasMore']
+
+await User().chunk(100, (batch) async {
+  for (final user in batch) {
+    // process batch; return false to stop early
+  }
+});
+```
+
+### Soft Deletes
+
+Enable `softDeletes: true` on `Table` to auto-add a nullable `deleted_at` timestamp column:
+
+```dart
+class Document extends Model<Document> {
+  Document() : super(Document.new);
+
+  @override
+  Table get table => Table(
+    name: 'documents',
+    softDeletes: true,
+    columns: [Column(name: 'title', type: ColumnType.string)],
+  );
+}
+
+await doc.delete();                    // sets deleted_at
+await Document().get();                // excludes soft-deleted rows
+await Document().withTrashed().get();  // includes soft-deleted rows
+await Document().onlyTrashed().get();  // only soft-deleted rows
+await doc.restore();                   // clears deleted_at
+await doc.forceDelete();               // permanently deletes row
+```

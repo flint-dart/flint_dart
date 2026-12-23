@@ -516,3 +516,61 @@ feature needs.
 - Do not rely on `ctx.req.isAuthenticated` before `await ctx.req.user` has populated the request cache.
 - Do not put multiple middleware classes in one file.
 - Do not put app-specific secrets directly in middleware source; read from environment or config.
+
+
+## Production Middleware (v1.7.0+)
+
+### Rate Limiting (`RateLimiterMiddleware`)
+
+Protect endpoints from abuse globally or per route using fixed-window or sliding-window counting across in-memory, `CacheStore`, or Redis stores:
+
+```dart
+// Per-IP fixed window (default: 60 req/min)
+app.use(RateLimiterMiddleware.perMinute(100));
+
+// Strict sliding-window limiter for auth endpoints
+app.post('/auth/login', loginHandler).useMiddleware(
+  RateLimiterMiddleware.strict(
+    maxRequests: 5,
+    window: const Duration(minutes: 15),
+    keyBuilder: (ctx) => '${ctx.req.clientIpAddress}:login',
+    useAppCache: true, // uses Redis/CacheStore when configured
+  ),
+);
+```
+
+Emits `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, and `Retry-After` headers, and returns `429 Too Many Requests` JSON when exceeded.
+
+### CSRF Protection (`CsrfMiddleware`)
+
+Double-submit cookie protection (`XSRF-TOKEN`) for cookie-authenticated forms and SPAs:
+
+```dart
+app.use(CsrfMiddleware(
+  skip: (ctx) => ctx.req.path.startsWith('/webhooks/'),
+));
+
+app.get('/form', (ctx) async {
+  final token = CsrfMiddleware.tokenOf(ctx);
+  return ctx.res?.json({'csrfToken': token});
+});
+```
+
+On unsafe methods (`POST`, `PUT`, `PATCH`, `DELETE`), `CsrfMiddleware` validates the `x-csrf-token` / `x-xsrf-token` header or `_csrf` form/JSON field using constant-time comparison and returns `403 Forbidden` on mismatch.
+
+### Request ID & Structured JSON Logging
+
+Correlate requests end-to-end with `RequestIdMiddleware` and structured `LoggerMiddleware`:
+
+```dart
+app.use(RequestIdMiddleware());
+app.use(LoggerMiddleware(
+  structured: true,
+  skip: (ctx) => ctx.req.path == '/health',
+  extraFields: (ctx) => {'service': 'api'},
+));
+
+app.get('/orders', (ctx) async {
+  return ctx.res?.json({'requestId': ctx.requestId});
+});
+```

@@ -69,11 +69,34 @@ class Relations {
       name: name,
       type: RelationType.belongsToMany,
       relatedFactory: relatedFactory,
-      foreignKey: foreignKey ?? '${_singularize(name)}_id',
+      foreignKey: foreignKey ?? 'id',
       ownerKey: ownerKey ?? 'id',
       pivotTable: pivotTable,
       relatedPivotKey: relatedPivotKey,
       foreignPivotKey: foreignPivotKey,
+    );
+  }
+
+  /// Define a hasManyThrough relationship.
+  /// Example: `Relations.hasManyThrough('deployments', () => Deployment(), throughTable: 'environments', firstKey: 'project_id', secondKey: 'environment_id')`
+  static RelationDefinition hasManyThrough<T extends Model<T>>(
+    String name,
+    T Function() relatedFactory, {
+    required String throughTable,
+    required String firstKey,
+    required String secondKey,
+    String localKey = 'id',
+    String secondLocalKey = 'id',
+  }) {
+    return RelationDefinition<T>(
+      name: name,
+      type: RelationType.hasManyThrough,
+      relatedFactory: relatedFactory,
+      foreignKey: localKey,
+      ownerKey: secondKey,
+      pivotTable: throughTable,
+      foreignPivotKey: firstKey,
+      relatedPivotKey: secondLocalKey,
     );
   }
 

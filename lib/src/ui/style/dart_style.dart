@@ -67,6 +67,36 @@ class DartStyle {
   /// CSS `grid-template-rows` value.
   final Object? gridTemplateRows;
 
+  /// CSS `grid-column` value.
+  final Object? gridColumn;
+
+  /// CSS `grid-row` value.
+  final Object? gridRow;
+
+  /// CSS `grid-area` value.
+  final Object? gridArea;
+
+  /// CSS `align-self` value.
+  final Object? alignSelf;
+
+  /// CSS `justify-self` value.
+  final Object? justifySelf;
+
+  /// CSS `place-items` value.
+  final Object? placeItems;
+
+  /// CSS `place-content` value.
+  final Object? placeContent;
+
+  /// CSS `container-type` value (e.g. `'inline-size'`).
+  final Object? containerType;
+
+  /// CSS `container-name` value.
+  final Object? containerName;
+
+  /// Scoped CSS `@container` query overrides keyed by condition (e.g. `'(min-width: 400px)'`).
+  final Map<String, DartStyle>? containerQueries;
+
   /// CSS `position` value.
   final Position? position;
 
@@ -117,6 +147,18 @@ class DartStyle {
 
   /// CSS `mask-image` value.
   final Object? maskImage;
+
+  /// CSS `filter` value.
+  final Object? filter;
+
+  /// CSS `pointer-events` value.
+  final Object? pointerEvents;
+
+  /// CSS `user-select` value.
+  final Object? userSelect;
+
+  /// CSS `visibility` value.
+  final Object? visibility;
 
   /// CSS `font-family` value.
   final Object? fontFamily;
@@ -216,6 +258,9 @@ class DartStyle {
   /// CSS `animation` value.
   final Object? animation;
 
+  /// Inline `@keyframes` definition emitted alongside this component's scoped CSS.
+  final StyleKeyframes? keyframes;
+
   /// CSS `will-change` value.
   final Object? willChange;
 
@@ -264,6 +309,9 @@ class DartStyle {
   /// Responsive style applied from the extra-large breakpoint.
   final DartStyle? xl;
 
+  /// Responsive style applied from the 2X-large breakpoint (1536px).
+  final DartStyle? xxl;
+
   /// Creates a typed style object.
   ///
   /// Numeric size-like values compile to pixels unless a typed value such as
@@ -290,6 +338,16 @@ class DartStyle {
     this.flexBasis,
     this.gridTemplateColumns,
     this.gridTemplateRows,
+    this.gridColumn,
+    this.gridRow,
+    this.gridArea,
+    this.alignSelf,
+    this.justifySelf,
+    this.placeItems,
+    this.placeContent,
+    this.containerType,
+    this.containerName,
+    this.containerQueries,
     this.position,
     this.top,
     this.right,
@@ -307,6 +365,10 @@ class DartStyle {
     this.transform,
     this.backdropFilter,
     this.maskImage,
+    this.filter,
+    this.pointerEvents,
+    this.userSelect,
+    this.visibility,
     this.fontFamily,
     this.fontSize,
     this.fontWeight,
@@ -339,6 +401,7 @@ class DartStyle {
     this.webkitBackgroundClip,
     this.transition,
     this.animation,
+    this.keyframes,
     this.willChange,
     this.hover,
     this.focus,
@@ -355,6 +418,7 @@ class DartStyle {
     this.md,
     this.lg,
     this.xl,
+    this.xxl,
     this.custom,
   });
 
@@ -399,6 +463,15 @@ class DartStyle {
         gridTemplateRows,
         unitlessNumber: true,
       ),
+      'grid-column': cssValue(gridColumn, unitlessNumber: true),
+      'grid-row': cssValue(gridRow, unitlessNumber: true),
+      'grid-area': cssValue(gridArea, unitlessNumber: true),
+      'align-self': cssValue(alignSelf, unitlessNumber: true),
+      'justify-self': cssValue(justifySelf, unitlessNumber: true),
+      'place-items': cssValue(placeItems, unitlessNumber: true),
+      'place-content': cssValue(placeContent, unitlessNumber: true),
+      'container-type': cssValue(containerType, unitlessNumber: true),
+      'container-name': cssValue(containerName, unitlessNumber: true),
       'position': position?.css,
       'top': cssValue(top),
       'right': cssValue(right),
@@ -418,6 +491,10 @@ class DartStyle {
       'transform': cssValue(transform, unitlessNumber: true),
       'backdrop-filter': cssValue(backdropFilter, unitlessNumber: true),
       'mask-image': cssValue(maskImage, unitlessNumber: true),
+      'filter': cssValue(filter, unitlessNumber: true),
+      'pointer-events': cssValue(pointerEvents, unitlessNumber: true),
+      'user-select': cssValue(userSelect, unitlessNumber: true),
+      'visibility': cssValue(visibility, unitlessNumber: true),
       'font-family': cssValue(fontFamily, unitlessNumber: true),
       'font-size': cssValue(fontSize),
       'font-weight': cssValue(fontWeight, unitlessNumber: true),
@@ -464,7 +541,7 @@ class DartStyle {
 
   /// Whether this style contains responsive breakpoint overrides.
   bool get hasBreakpoints =>
-      sm != null || md != null || lg != null || xl != null;
+      sm != null || md != null || lg != null || xl != null || xxl != null;
 
   /// Whether this style contains scoped state overrides.
   bool get hasStateStyles =>
@@ -480,8 +557,12 @@ class DartStyle {
       light != null ||
       dark != null;
 
-  /// Whether this style contains any responsive or state overrides.
-  bool get hasScopedStyles => hasBreakpoints || hasStateStyles;
+  /// Whether this style contains any responsive, state, container, or inline keyframe rules.
+  bool get hasScopedStyles =>
+      hasBreakpoints ||
+      hasStateStyles ||
+      keyframes != null ||
+      (containerQueries != null && containerQueries!.isNotEmpty);
 
   /// Responsive styles keyed by their breakpoint.
   Map<Breakpoint, DartStyle> get breakpointStyles => {
@@ -489,6 +570,7 @@ class DartStyle {
         if (md != null) Breakpoint.md: md!,
         if (lg != null) Breakpoint.lg: lg!,
         if (xl != null) Breakpoint.xl: xl!,
+        if (xxl != null) Breakpoint.xxl: xxl!,
       };
 
   /// Scoped state styles keyed by CSS selector suffix.
@@ -537,6 +619,19 @@ class DartStyle {
       flexBasis: override.flexBasis ?? flexBasis,
       gridTemplateColumns: override.gridTemplateColumns ?? gridTemplateColumns,
       gridTemplateRows: override.gridTemplateRows ?? gridTemplateRows,
+      gridColumn: override.gridColumn ?? gridColumn,
+      gridRow: override.gridRow ?? gridRow,
+      gridArea: override.gridArea ?? gridArea,
+      alignSelf: override.alignSelf ?? alignSelf,
+      justifySelf: override.justifySelf ?? justifySelf,
+      placeItems: override.placeItems ?? placeItems,
+      placeContent: override.placeContent ?? placeContent,
+      containerType: override.containerType ?? containerType,
+      containerName: override.containerName ?? containerName,
+      containerQueries: (containerQueries == null &&
+              override.containerQueries == null)
+          ? null
+          : {...?containerQueries, ...?override.containerQueries},
       position: override.position ?? position,
       top: override.top ?? top,
       right: override.right ?? right,
@@ -554,6 +649,10 @@ class DartStyle {
       transform: override.transform ?? transform,
       backdropFilter: override.backdropFilter ?? backdropFilter,
       maskImage: override.maskImage ?? maskImage,
+      filter: override.filter ?? filter,
+      pointerEvents: override.pointerEvents ?? pointerEvents,
+      userSelect: override.userSelect ?? userSelect,
+      visibility: override.visibility ?? visibility,
       fontFamily: override.fontFamily ?? fontFamily,
       fontSize: override.fontSize ?? fontSize,
       fontWeight: override.fontWeight ?? fontWeight,
@@ -587,6 +686,7 @@ class DartStyle {
           override.webkitBackgroundClip ?? webkitBackgroundClip,
       transition: override.transition ?? transition,
       animation: override.animation ?? animation,
+      keyframes: override.keyframes ?? keyframes,
       willChange: override.willChange ?? willChange,
       hover: override.hover != null
           ? (hover != null ? hover!.merge(override.hover) : override.hover)
@@ -605,6 +705,7 @@ class DartStyle {
       md: override.md ?? md,
       lg: override.lg ?? lg,
       xl: override.xl ?? xl,
+      xxl: override.xxl ?? xxl,
       custom: (custom == null && override.custom == null)
           ? null
           : {...?custom, ...?override.custom},

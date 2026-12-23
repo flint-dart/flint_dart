@@ -439,3 +439,44 @@ A practical deploy order:
   ephemeral container.
 - Returning `res.page(...)` for a page that was not registered in
   `PageRegistry`.
+
+
+## Health Checks & Graceful Shutdown (v1.7.0+)
+
+### Inline Health & Readiness Endpoints
+
+Register `/health` (liveness) and `/ready` (readiness) in a single call:
+
+```dart
+app.healthCheck(
+  service: 'errands-api',
+  checkDb: true,
+  checkCache: true,
+  checkStorage: true,
+  customChecks: {
+    'worker': (ctx) => const HealthCheckResult.ok('worker'),
+  },
+);
+```
+
+Or mount handlers individually:
+
+```dart
+app.get('/health', HealthCheck.liveness(service: 'errands-api'));
+app.get('/ready', HealthCheck.readiness(timeout: const Duration(seconds: 3)));
+```
+
+`/ready` returns `200 OK` when all probes pass or `503 Service Unavailable` when any dependency fails or times out.
+
+### Graceful Shutdown
+
+`Flint` handles `SIGINT` and `SIGTERM` (on non-Windows platforms) to drain in-flight requests, run `onShutdown` hooks, stop jobs, and close database and Redis connections:
+
+```dart
+app.onShutdown(() async {
+  // Flush buffers or close external clients
+});
+
+// Trigger manually in tests or custom runners:
+await app.close(drainTimeout: const Duration(seconds: 10));
+```

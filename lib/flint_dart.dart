@@ -34,3 +34,5 @@ export 'package:flint_client/flint_client.dart'
     hide CacheStore, MemoryCacheStore;
 export 'src/routing/route_group.dart';
 export 'middlewares.dart';
+export 'src/health/health_check.dart';
+export 'testing.dart';
