@@ -404,7 +404,9 @@ class Radius {
   final Object y;
 
   /// Creates a circular radius with equal horizontal and vertical dimensions.
-  const Radius.circular(Object radius) : x = radius, y = radius;
+  const Radius.circular(Object radius)
+      : x = radius,
+        y = radius;
 
   /// Creates an elliptical radius with explicit [x] and [y] dimensions.
   const Radius.elliptical(this.x, this.y);
@@ -441,8 +443,7 @@ class BorderRadius {
         bottomLeft = radius;
 
   /// Creates a circular border radius for all corners from a numeric or CSS value.
-  BorderRadius.circular(Object radius)
-      : this.all(Radius.circular(radius));
+  BorderRadius.circular(Object radius) : this.all(Radius.circular(radius));
 
   /// Creates a border radius for specific corners.
   const BorderRadius.only({

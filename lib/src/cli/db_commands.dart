@@ -447,7 +447,8 @@ Future<void> _alterTableAddMissingColumns(
       final existsInDesired =
           desiredColumns.any((column) => column.name == existingName);
       if (existsInDesired || protectedColumns.contains(existingName)) continue;
-      final dropSql = 'ALTER TABLE $q$tableName$q DROP COLUMN $q$existingName$q';
+      final dropSql =
+          'ALTER TABLE $q$tableName$q DROP COLUMN $q$existingName$q';
       await _executeMigrationSql(
         tableName: tableName,
         operation: 'drop column `$existingName`',

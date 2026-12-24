@@ -112,10 +112,11 @@ class $className extends Model<$className> {
             ? '\n    $cleaned\n    $tableEntry,\n  '
             : '\n    $cleaned,\n    $tableEntry,\n  ';
       }
-      final openBracket = getterMatch.start + getterMatch.group(0)!.indexOf('[') + 1;
-      final closeBracket = getterMatch.start + getterMatch.group(0)!.lastIndexOf(']');
-      content =
-          content.substring(0, openBracket) +
+      final openBracket =
+          getterMatch.start + getterMatch.group(0)!.indexOf('[') + 1;
+      final closeBracket =
+          getterMatch.start + getterMatch.group(0)!.lastIndexOf(']');
+      content = content.substring(0, openBracket) +
           newInsideBrackets +
           content.substring(closeBracket);
       await registryFile.writeAsString(content);

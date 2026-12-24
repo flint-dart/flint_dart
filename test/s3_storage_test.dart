@@ -34,7 +34,10 @@ void main() {
       final client = S3Client(config: config);
 
       final url = client.getPublicUrl('uploads/images/banner.png');
-      expect(url, equals('https://s3.example.com/test-bucket/uploads/images/banner.png'));
+      expect(
+          url,
+          equals(
+              'https://s3.example.com/test-bucket/uploads/images/banner.png'));
     });
 
     test('S3Client respects custom publicUrl CDN prefix if configured', () {
@@ -92,14 +95,23 @@ void main() {
         dateStamp: '20261123',
       );
 
-      expect(authHeader, startsWith('AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20261123/us-east-1/s3/aws4_request'));
-      expect(authHeader, contains('SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date'));
+      expect(
+          authHeader,
+          startsWith(
+              'AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20261123/us-east-1/s3/aws4_request'));
+      expect(
+          authHeader,
+          contains(
+              'SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date'));
       expect(authHeader, contains('Signature='));
     });
 
-    test('Storage putString and getString read/write text content on LocalStorageDriver', () async {
+    test(
+        'Storage putString and getString read/write text content on LocalStorageDriver',
+        () async {
       Storage.reset();
-      const content = '# Competitor Briefing\n- Strengths: Fast\n- Pricing: \$10/mo';
+      const content =
+          '# Competitor Briefing\n- Strengths: Fast\n- Pricing: \$10/mo';
       final path = await Storage.disk('local').putString(
         content,
         filename: 'briefing_test.md',

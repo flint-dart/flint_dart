@@ -385,7 +385,8 @@ class S3StorageDriver implements StorageDriver {
       while (path.startsWith('/')) {
         path = path.substring(1);
       }
-      if (client.config.usePathStyle && path.startsWith('${client.config.bucket}/')) {
+      if (client.config.usePathStyle &&
+          path.startsWith('${client.config.bucket}/')) {
         path = path.substring('${client.config.bucket}/'.length);
       }
       return path;

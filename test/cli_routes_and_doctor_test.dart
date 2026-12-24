@@ -31,8 +31,8 @@ class UserRoutes extends RouteGroup {
 
         final routes = RoutesCommand.collectRoutes(tempDir);
         expect(routes.length, 3);
-        expect(routes.any((r) => r.method == 'GET' && r.path == '/users'),
-            isTrue);
+        expect(
+            routes.any((r) => r.method == 'GET' && r.path == '/users'), isTrue);
         expect(routes.any((r) => r.method == 'POST' && r.path == '/users'),
             isTrue);
         expect(routes.any((r) => r.method == 'WS' && r.path == '/users/ws'),

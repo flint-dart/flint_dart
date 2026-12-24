@@ -24,8 +24,11 @@ class _FakeQueryBuilder extends QueryBuilder {
   _FakeQueryBuilder(String table) : super(table: table);
 
   @override
-  QueryBuilder where(String field, dynamic operatorOrValue, [dynamic value = const Object()]) {
-    capturedWhere[field] = value is Object && !identical(value, const Object()) ? value : operatorOrValue;
+  QueryBuilder where(String field, dynamic operatorOrValue,
+      [dynamic value = const Object()]) {
+    capturedWhere[field] = value is Object && !identical(value, const Object())
+        ? value
+        : operatorOrValue;
     return this;
   }
 }

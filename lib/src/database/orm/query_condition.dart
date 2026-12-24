@@ -21,11 +21,13 @@ abstract final class Op {
   static QueryCondition notEquals(dynamic value) => QueryCondition('!=', value);
 
   /// `Op.greaterThan(18)` or `Op.gt(18)` -> `>`
-  static QueryCondition greaterThan(dynamic value) => QueryCondition('>', value);
+  static QueryCondition greaterThan(dynamic value) =>
+      QueryCondition('>', value);
   static QueryCondition gt(dynamic value) => QueryCondition('>', value);
 
   /// `Op.greaterThanOrEqual(18)` or `Op.gte(18)` -> `>=`
-  static QueryCondition greaterThanOrEqual(dynamic value) => QueryCondition('>=', value);
+  static QueryCondition greaterThanOrEqual(dynamic value) =>
+      QueryCondition('>=', value);
   static QueryCondition gte(dynamic value) => QueryCondition('>=', value);
 
   /// `Op.lessThan(100)` or `Op.lt(100)` -> `<`
@@ -33,6 +35,7 @@ abstract final class Op {
   static QueryCondition lt(dynamic value) => QueryCondition('<', value);
 
   /// `Op.lessThanOrEqual(100)` or `Op.lte(100)` -> `<=`
-  static QueryCondition lessThanOrEqual(dynamic value) => QueryCondition('<=', value);
+  static QueryCondition lessThanOrEqual(dynamic value) =>
+      QueryCondition('<=', value);
   static QueryCondition lte(dynamic value) => QueryCondition('<=', value);
 }

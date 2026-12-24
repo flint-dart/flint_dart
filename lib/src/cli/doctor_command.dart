@@ -91,8 +91,7 @@ class DoctorCommand extends FlintCommand {
       ));
     }
 
-    String? envValue(String key) =>
-        envValues[key] ?? Platform.environment[key];
+    String? envValue(String key) => envValues[key] ?? Platform.environment[key];
 
     // 3. Database config
     final dbDriver = (envValue('DB_DRIVER') ?? '').trim().toLowerCase();
@@ -108,7 +107,8 @@ class DoctorCommand extends FlintCommand {
       checks.add(DoctorCheck(
         name: 'database',
         status: DoctorStatus.fail,
-        message: 'Unsupported or missing DB_DRIVER ("$dbDriver"); expected mysql or postgres.',
+        message:
+            'Unsupported or missing DB_DRIVER ("$dbDriver"); expected mysql or postgres.',
       ));
     } else if ((dbName ?? '').trim().isEmpty) {
       checks.add(DoctorCheck(
@@ -147,7 +147,8 @@ class DoctorCommand extends FlintCommand {
       checks.add(DoctorCheck(
         name: 'cache',
         status: DoctorStatus.fail,
-        message: 'Unsupported CACHE_DRIVER="$cacheDriver" (use memory, file, or redis).',
+        message:
+            'Unsupported CACHE_DRIVER="$cacheDriver" (use memory, file, or redis).',
       ));
     }
 
@@ -158,8 +159,8 @@ class DoctorCommand extends FlintCommand {
       final bucket = envValue('S3_BUCKET') ?? envValue('MINIO_BUCKET') ?? '';
       final endpoint =
           envValue('S3_ENDPOINT') ?? envValue('MINIO_ENDPOINT') ?? '';
-      final ok = bucket.isNotEmpty &&
-          (storageDriver == 's3' || endpoint.isNotEmpty);
+      final ok =
+          bucket.isNotEmpty && (storageDriver == 's3' || endpoint.isNotEmpty);
       checks.add(DoctorCheck(
         name: 'storage',
         status: ok ? DoctorStatus.ok : DoctorStatus.fail,

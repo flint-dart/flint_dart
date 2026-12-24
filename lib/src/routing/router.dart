@@ -29,7 +29,8 @@ class Route {
   int _cachedMiddlewareCount = -1;
 
   Handler get pipeline {
-    if (_cachedPipeline == null || _cachedMiddlewareCount != middlewares.length) {
+    if (_cachedPipeline == null ||
+        _cachedMiddlewareCount != middlewares.length) {
       _cachedPipeline = middlewares.fold<Handler>(
         handler,
         (prev, middleware) => middleware.handle(prev),
@@ -62,10 +63,10 @@ class Route {
           hasParam = true;
           final parsed = _parseParam(raw);
           if (parsed != null) {
-            final reg = parsed.pattern != null
-                ? RegExp('^${parsed.pattern}\$')
-                : null;
-            list.add(_ParsedSegment(isParam: true, text: parsed.name, regex: reg));
+            final reg =
+                parsed.pattern != null ? RegExp('^${parsed.pattern}\$') : null;
+            list.add(
+                _ParsedSegment(isParam: true, text: parsed.name, regex: reg));
           } else {
             list.add(_ParsedSegment(isParam: false, text: raw));
           }
@@ -149,16 +150,12 @@ class Router {
     _routes.add(route);
 
     if (route.isStatic) {
-      _staticRoutesByMethod
-          .putIfAbsent(route.method, () => {})[route.path] = route;
+      _staticRoutesByMethod.putIfAbsent(route.method, () => {})[route.path] =
+          route;
     } else if (route.isWildcard) {
-      _wildcardRoutesByMethod
-          .putIfAbsent(route.method, () => [])
-          .add(route);
+      _wildcardRoutesByMethod.putIfAbsent(route.method, () => []).add(route);
     } else {
-      _paramRoutesByMethod
-          .putIfAbsent(route.method, () => [])
-          .add(route);
+      _paramRoutesByMethod.putIfAbsent(route.method, () => []).add(route);
     }
   }
 

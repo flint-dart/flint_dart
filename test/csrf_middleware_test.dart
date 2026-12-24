@@ -88,7 +88,8 @@ void main() {
       final rawRes1 = ctx1.res!.raw as FakeHttpResponse;
       expect(rawRes1.statusCode, 403);
       expect(
-        (jsonDecode(rawRes1.buffer.toString()) as Map<String, dynamic>)['error'],
+        (jsonDecode(rawRes1.buffer.toString())
+            as Map<String, dynamic>)['error'],
         'invalid_csrf_token',
       );
       expect(called, isFalse);
@@ -162,8 +163,7 @@ void main() {
       );
       final handler = csrf.handle((ctx) async => ctx.res?.send('ok'));
 
-      final webhookCtx =
-          _makeContext(method: 'POST', path: '/webhooks/stripe');
+      final webhookCtx = _makeContext(method: 'POST', path: '/webhooks/stripe');
       await handler(webhookCtx);
       expect((webhookCtx.res!.raw as FakeHttpResponse).statusCode, 200);
 

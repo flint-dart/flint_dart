@@ -36,7 +36,8 @@ abstract class Model<T extends Model<T>> {
   /// Relations definition
   Map<String, RelationDefinition> get relations => {};
 
-  static final Map<Type, Map<String, RelationDefinition>> _relationsDefCache = {};
+  static final Map<Type, Map<String, RelationDefinition>> _relationsDefCache =
+      {};
 
   /// Cached relations definitions for this model type
   Map<String, RelationDefinition> get cachedRelations {
@@ -178,7 +179,11 @@ abstract class Model<T extends Model<T>> {
     String? comment,
     String? after,
   }) =>
-      text(name, isNullable: isNullable, defaultValue: defaultValue, comment: comment, after: after);
+      text(name,
+          isNullable: isNullable,
+          defaultValue: defaultValue,
+          comment: comment,
+          after: after);
 
   /// Adds a medium text column (e.g. MEDIUMTEXT) to the model's schema.
   Column mediumText(
@@ -764,7 +769,8 @@ abstract class Model<T extends Model<T>> {
   /// Load relations for a list of models (supports nested dot notation)
   Future<void> _loadRelationsForModels(List<T> models) async {
     if (models.isEmpty || qb.withRelations.isEmpty) return;
-    await _loadRelationTree(models.cast<Model>(), qb.withRelations, qb.withColumns);
+    await _loadRelationTree(
+        models.cast<Model>(), qb.withRelations, qb.withColumns);
   }
 
   /// Eagerly load a set of relation paths (supporting dot notation like `schoolClass.department`)
@@ -807,7 +813,8 @@ abstract class Model<T extends Model<T>> {
         }
 
         final columns = columnsMap[rootRelation];
-        final config = RelationConfig(columns: columns, relationName: rootRelation);
+        final config =
+            RelationConfig(columns: columns, relationName: rootRelation);
         await loader(group, config);
       }
 
@@ -1025,7 +1032,9 @@ abstract class Model<T extends Model<T>> {
       final parentId = parent.id;
       if (parentId != null) {
         parentIds.add(parentId);
-        parentMap.putIfAbsent(_relationLookupKey(parentId), () => []).add(parent);
+        parentMap
+            .putIfAbsent(_relationLookupKey(parentId), () => [])
+            .add(parent);
       }
     }
 
@@ -1052,7 +1061,9 @@ abstract class Model<T extends Model<T>> {
       final related = relatedFactory().fromMap(convertDatabaseTypes(result));
       final fkValue = related.getAttribute(definition.foreignKey);
       if (fkValue != null) {
-        groupedMap.putIfAbsent(_relationLookupKey(fkValue), () => []).add(related);
+        groupedMap
+            .putIfAbsent(_relationLookupKey(fkValue), () => [])
+            .add(related);
       }
     }
 
@@ -1163,8 +1174,9 @@ abstract class Model<T extends Model<T>> {
 
     for (final parent in parents) {
       final key = parent.getAttribute(definition.foreignKey);
-      final matched =
-          key != null ? (groupedMap[_relationLookupKey(key)] ?? const []) : const <Model>[];
+      final matched = key != null
+          ? (groupedMap[_relationLookupKey(key)] ?? const [])
+          : const <Model>[];
       parent.setAttribute(definition.name, definition.castList(matched));
     }
   }
@@ -1252,8 +1264,9 @@ abstract class Model<T extends Model<T>> {
 
     for (final parent in parents) {
       final key = parent.getAttribute(definition.foreignKey);
-      final matched =
-          key != null ? (groupedMap[_relationLookupKey(key)] ?? const []) : const <Model>[];
+      final matched = key != null
+          ? (groupedMap[_relationLookupKey(key)] ?? const [])
+          : const <Model>[];
       parent.setAttribute(definition.name, definition.castList(matched));
     }
   }
@@ -1592,9 +1605,8 @@ abstract class Model<T extends Model<T>> {
       await qb.chunk(
         size,
         (rows) {
-          final models = rows
-              .map((map) => fromMap(convertDatabaseTypes(map)))
-              .toList();
+          final models =
+              rows.map((map) => fromMap(convertDatabaseTypes(map))).toList();
           return callback(models);
         },
         cursorColumn: cursorColumn,

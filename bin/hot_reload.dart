@@ -134,11 +134,12 @@ Future<bool> startServer() async {
 
   _logVerbose('[HOT-RELOAD] Starting server...');
   int? announcedPort;
-  final currentFlavor = (FlintEnv.flavor != 'default' && FlintEnv.flavor.isNotEmpty)
-      ? FlintEnv.flavor
-      : (Platform.environment['APP_FLAVOR'] ??
-          Platform.environment['FLAVOR'] ??
-          '');
+  final currentFlavor =
+      (FlintEnv.flavor != 'default' && FlintEnv.flavor.isNotEmpty)
+          ? FlintEnv.flavor
+          : (Platform.environment['APP_FLAVOR'] ??
+              Platform.environment['FLAVOR'] ??
+              '');
 
   server = await Process.start(
     'dart',
@@ -493,8 +494,10 @@ Future<String?> _compileChangedUiSource(String filePath) async {
   // 1. Exact match on target import or filename stem
   for (final entry in config.pageTargets.entries) {
     final targetUri = entry.value.importUri.toLowerCase();
-    final matchesImport = changedImport != null && entry.value.importUri == changedImport;
-    final matchesStem = targetUri.contains('/$stem.dart') || targetUri.endsWith('/$stem');
+    final matchesImport =
+        changedImport != null && entry.value.importUri == changedImport;
+    final matchesStem =
+        targetUri.contains('/$stem.dart') || targetUri.endsWith('/$stem');
 
     if (matchesImport || matchesStem) {
       affectedPages.add(entry.key);
@@ -505,7 +508,8 @@ Future<String?> _compileChangedUiSource(String filePath) async {
   // e.g. login_section.dart -> matches login_page.dart -> "Login"
   if (affectedPages.isEmpty) {
     final cleanStem = stem.replaceAll(
-      RegExp(r'_(section|form|component|modal|view|card|item|table|header|footer|hero)$'),
+      RegExp(
+          r'_(section|form|component|modal|view|card|item|table|header|footer|hero)$'),
       '',
     );
     if (cleanStem != stem) {
@@ -674,7 +678,8 @@ Future<void> main(List<String> args) async {
 
   final results = parser.parse(args);
   if (results['help'] == true) {
-    Log.debug('Usage: dart run flint_dart:hot_reload [--port <port>] [--flavor <flavor>]');
+    Log.debug(
+        'Usage: dart run flint_dart:hot_reload [--port <port>] [--flavor <flavor>]');
     return;
   }
   final flavorOpt = results['flavor'] as String?;
@@ -702,7 +707,8 @@ Future<void> main(List<String> args) async {
       !_initialUiBuildDisabled &&
       await _isServerListening(_serverPort)) {
     if (FlintWebUiBuilder.isUpToDate(_webBuild!)) {
-      Log.info('[HOT-RELOAD] Flint Web UI is up to date. Skipping initial build.');
+      Log.info(
+          '[HOT-RELOAD] Flint Web UI is up to date. Skipping initial build.');
     } else {
       try {
         Log.info('[HOT-RELOAD] Building Flint Web UI...');

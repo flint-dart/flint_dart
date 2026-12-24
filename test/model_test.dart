@@ -252,8 +252,7 @@ void main() {
       ]);
       DB.overrideConnection(connection);
 
-      final hostings =
-          await Hosting().withRelations(['user.posts']).get();
+      final hostings = await Hosting().withRelations(['user.posts']).get();
 
       expect(hostings, hasLength(1));
       final hosting = hostings.first;
@@ -300,7 +299,8 @@ void main() {
           'First Algorithm');
     });
 
-    test('fluent where methods generate proper conditions without SQL operator strings',
+    test(
+        'fluent where methods generate proper conditions without SQL operator strings',
         () async {
       final connection = _CapturingMySqlConnection([
         [
@@ -344,7 +344,8 @@ void main() {
       expect(connection.params.single, ['admin', 18, 65, 'banned']);
     });
 
-    test('where() accepts typed matcher helpers like Op.equals() and Op.greaterThan()',
+    test(
+        'where() accepts typed matcher helpers like Op.equals() and Op.greaterThan()',
         () async {
       final connection = _CapturingMySqlConnection([
         [
@@ -365,7 +366,8 @@ void main() {
       expect(connection.params.single, ['admin', 18, 'banned']);
     });
 
-    test('legacy positional where() API continues to work 100% without deprecation',
+    test(
+        'legacy positional where() API continues to work 100% without deprecation',
         () async {
       final connection = _CapturingMySqlConnection([
         [

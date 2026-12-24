@@ -36,7 +36,8 @@ void main() {
       expect(body['timestamp'], isA<String>());
     });
 
-    test('readiness returns 200 when db, cache, storage, and custom checks pass',
+    test(
+        'readiness returns 200 when db, cache, storage, and custom checks pass',
         () async {
       final handler = HealthCheck.readiness(
         dbPing: () async {},
@@ -60,7 +61,8 @@ void main() {
       expect(checks['queue']['status'], 'ok');
     });
 
-    test('readiness returns 503 when a dependency fails or times out', () async {
+    test('readiness returns 503 when a dependency fails or times out',
+        () async {
       final handler = HealthCheck.readiness(
         timeout: const Duration(milliseconds: 25),
         dbPing: () async => throw StateError('connection refused'),

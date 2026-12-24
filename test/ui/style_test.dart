@@ -704,7 +704,8 @@ void main() {
       expect(props['_flintStyleCss'], contains('to { opacity: 1.0; }'));
     });
 
-    test('mergeComponentProps emits @container queries and container properties',
+    test(
+        'mergeComponentProps emits @container queries and container properties',
         () {
       final props = mergeComponentProps(
         const {},
@@ -724,8 +725,10 @@ void main() {
         'container-type': 'inline-size',
         'container-name': 'card',
       });
-      expect(props['_flintStyleCss'], contains('@container (min-width: 420px)'));
-      expect(props['_flintStyleCss'], contains('flex-direction: row !important'));
+      expect(
+          props['_flintStyleCss'], contains('@container (min-width: 420px)'));
+      expect(
+          props['_flintStyleCss'], contains('flex-direction: row !important'));
       expect(props['_flintStyleCss'], contains('gap: 20px !important'));
     });
   });
