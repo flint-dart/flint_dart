@@ -60,7 +60,8 @@ void main() {
       expect(rawRes3.statusCode, 429);
       expect(rawRes3.headers.value('X-RateLimit-Remaining'), '0');
       expect(rawRes3.headers.value('Retry-After'), '60');
-      final body = jsonDecode(rawRes3.buffer.toString()) as Map<String, dynamic>;
+      final body =
+          jsonDecode(rawRes3.buffer.toString()) as Map<String, dynamic>;
       expect(body['error'], 'too_many_requests');
       expect(body['retryAfter'], 60);
       expect(nextCalls, 2);

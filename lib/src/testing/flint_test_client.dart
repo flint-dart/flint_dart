@@ -147,7 +147,8 @@ class FlintTestClient {
     await app.handleRequest(rawReq);
 
     final rawRes = rawReq._response;
-    final parsedCookies = _parseSetCookies(rawRes.headers._headers['set-cookie']);
+    final parsedCookies =
+        _parseSetCookies(rawRes.headers._headers['set-cookie']);
     if (persistCookies && parsedCookies.isNotEmpty) {
       _cookies.addAll(parsedCookies);
     }

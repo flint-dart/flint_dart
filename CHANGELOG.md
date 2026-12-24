@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file.
 - **Dart SDK & `mysql_dart` 4.x upgrade**:
   - Updated minimum Dart SDK constraint to `^3.6.0` to align with `mysql_dart` 4.x and modern Dart releases.
   - Updated `mysql_dart` dependency constraint to `^4.0.1` (supporting `mysql_dart` `4.0.0`+ and resolving the pub.dev dependency-support check).
+  - Formatted all package Dart files with `dart format` and resolved the `curly_braces_in_flow_control_structures` lint in `QueryBuilder`.
 
 ## [1.7.0] - 2026-12-23
 

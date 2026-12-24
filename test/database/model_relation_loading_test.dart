@@ -9,11 +9,11 @@ class _TestCategory extends Model<_TestCategory> {
 
   @override
   Table get table => Table(
-    name: 'test_categories',
-    columns: [
-      Column(name: 'slug', type: ColumnType.string),
-    ],
-  );
+        name: 'test_categories',
+        columns: [
+          Column(name: 'slug', type: ColumnType.string),
+        ],
+      );
 }
 
 class _TestProduct extends Model<_TestProduct> {
@@ -21,25 +21,25 @@ class _TestProduct extends Model<_TestProduct> {
 
   @override
   Map<String, RelationDefinition> get relations => {
-    'category': Relations.belongsTo<_TestCategory>(
-      'category',
-      () => _TestCategory(),
-      foreignKey: 'categoryId',
-    ),
-    'variants': Relations.hasMany<_TestVariant>(
-      'variants',
-      () => _TestVariant(),
-      foreignKey: 'productId',
-    ),
-  };
+        'category': Relations.belongsTo<_TestCategory>(
+          'category',
+          () => _TestCategory(),
+          foreignKey: 'categoryId',
+        ),
+        'variants': Relations.hasMany<_TestVariant>(
+          'variants',
+          () => _TestVariant(),
+          foreignKey: 'productId',
+        ),
+      };
 
   @override
   Table get table => Table(
-    name: 'test_products',
-    columns: [
-      Column(name: 'categoryId', type: ColumnType.string, isNullable: true),
-    ],
-  );
+        name: 'test_products',
+        columns: [
+          Column(name: 'categoryId', type: ColumnType.string, isNullable: true),
+        ],
+      );
 }
 
 class _TestVariant extends Model<_TestVariant> {
@@ -49,17 +49,18 @@ class _TestVariant extends Model<_TestVariant> {
 
   @override
   Table get table => Table(
-    name: 'test_variants',
-    columns: [
-      Column(name: 'productId', type: ColumnType.string),
-      Column(name: 'name', type: ColumnType.string),
-    ],
-  );
+        name: 'test_variants',
+        columns: [
+          Column(name: 'productId', type: ColumnType.string),
+          Column(name: 'name', type: ColumnType.string),
+        ],
+      );
 }
 
 void main() {
   group('Model relation typed accessors', () {
-    test('RelationDefinition.castList produces runtime List<T> for getRelation', () {
+    test('RelationDefinition.castList produces runtime List<T> for getRelation',
+        () {
       final product = _TestProduct();
       final def = product.relations['variants']!;
       final v1 = _TestVariant()..setAttribute('name', 'NVMe');
@@ -68,12 +69,14 @@ void main() {
       final typed = def.castList(<Model>[v1, v2]);
       product.setAttribute('variants', typed);
 
-      final viaGetRelation = product.getRelation<List<_TestVariant>>('variants');
+      final viaGetRelation =
+          product.getRelation<List<_TestVariant>>('variants');
       expect(viaGetRelation, isNotNull);
       expect(viaGetRelation!.length, 2);
       expect(viaGetRelation.first.name, 'NVMe');
 
-      final viaGetRelationList = product.getRelationList<_TestVariant>('variants');
+      final viaGetRelationList =
+          product.getRelationList<_TestVariant>('variants');
       expect(viaGetRelationList.length, 2);
       expect(viaGetRelationList.last.name, 'SSD');
     });

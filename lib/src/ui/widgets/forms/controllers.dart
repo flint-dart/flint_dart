@@ -73,7 +73,8 @@ class FormController {
   final Map<String, String? Function(String? value)> _validators = {};
 
   /// Registers a validator for [key].
-  void registerValidator(String key, String? Function(String? value) validator) {
+  void registerValidator(
+      String key, String? Function(String? value) validator) {
     _validators[key] = validator;
   }
 
@@ -99,7 +100,8 @@ class FormController {
   String string(String key) => _data[key]?.toString() ?? '';
 
   /// Returns a text controller synchronized with the field named [key].
-  TextEditingController controller(String key, {String? Function(String? value)? validator}) {
+  TextEditingController controller(String key,
+      {String? Function(String? value)? validator}) {
     final ctrl = _controllers.putIfAbsent(key, () {
       final controller = TextEditingController(text: string(key));
       controller.addListener(() {
@@ -116,7 +118,8 @@ class FormController {
   }
 
   /// Runs all registered validators and returns whether all fields are valid.
-  bool validate([Map<String, String? Function(String? value)>? additionalValidators]) {
+  bool validate(
+      [Map<String, String? Function(String? value)>? additionalValidators]) {
     final allValidators = <String, String? Function(String? value)>{
       ..._validators,
       for (final entry in _controllers.entries)

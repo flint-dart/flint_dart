@@ -28,8 +28,9 @@ class S3Client {
     final amzDate = _formatAmzDate(now);
     final dateStamp = _formatDateStamp(now);
 
-    final resolvedContentType =
-        contentType ?? _detectContentType(cleanKey) ?? 'application/octet-stream';
+    final resolvedContentType = contentType ??
+        _detectContentType(cleanKey) ??
+        'application/octet-stream';
 
     final headers = <String, String>{
       'host': _resolveHostHeader(uri),
@@ -209,7 +210,8 @@ class S3Client {
     required String dateStamp,
   }) {
     // 1. Canonical Headers & Signed Headers
-    final sortedHeaderKeys = headers.keys.map((k) => k.toLowerCase()).toList()..sort();
+    final sortedHeaderKeys = headers.keys.map((k) => k.toLowerCase()).toList()
+      ..sort();
     final canonicalHeadersBuffer = StringBuffer();
     for (final k in sortedHeaderKeys) {
       final value = headers.entries
@@ -225,7 +227,8 @@ class S3Client {
     final canonicalUri = uri.path.isEmpty ? '/' : uri.path;
 
     // 3. Canonical Query String
-    final canonicalQuery = uri.hasQuery ? _canonicalQueryString(uri.queryParameters) : '';
+    final canonicalQuery =
+        uri.hasQuery ? _canonicalQueryString(uri.queryParameters) : '';
 
     // 4. Canonical Request
     final canonicalRequest = [
@@ -237,7 +240,8 @@ class S3Client {
       payloadHash,
     ].join('\n');
 
-    final canonicalRequestHash = sha256.convert(utf8.encode(canonicalRequest)).toString();
+    final canonicalRequestHash =
+        sha256.convert(utf8.encode(canonicalRequest)).toString();
 
     // 5. String to Sign
     final credentialScope = '$dateStamp/${config.region}/s3/aws4_request';
@@ -257,7 +261,8 @@ class S3Client {
     );
 
     // 7. Signature
-    final signature = Hmac(sha256, signingKey).convert(utf8.encode(stringToSign)).toString();
+    final signature =
+        Hmac(sha256, signingKey).convert(utf8.encode(stringToSign)).toString();
 
     return 'AWS4-HMAC-SHA256 Credential=${config.accessKey}/$credentialScope, SignedHeaders=$signedHeaders, Signature=$signature';
   }
@@ -278,7 +283,8 @@ class S3Client {
   String _canonicalQueryString(Map<String, String> query) {
     final keys = query.keys.toList()..sort();
     return keys
-        .map((k) => '${Uri.encodeQueryComponent(k)}=${Uri.encodeQueryComponent(query[k] ?? '')}')
+        .map((k) =>
+            '${Uri.encodeQueryComponent(k)}=${Uri.encodeQueryComponent(query[k] ?? '')}')
         .join('&');
   }
 

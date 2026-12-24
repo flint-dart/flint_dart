@@ -329,16 +329,17 @@ class Flint {
       FlintViewPathLookup.customViewPath = viewPath;
     }
 
-    if ( _shouldEnableMailPreview(enableMailPreview)) {
+    if (_shouldEnableMailPreview(enableMailPreview)) {
       _registerMailPreviewRoutes();
     }
   }
 
   static bool _shouldEnableMailPreview(bool? explicitValue) {
     if (explicitValue != null) return explicitValue;
-    final env = FlintEnv.get('APP_ENV', FlintEnv.get('FLINT_ENV', 'development'))
-        .trim()
-        .toLowerCase();
+    final env =
+        FlintEnv.get('APP_ENV', FlintEnv.get('FLINT_ENV', 'development'))
+            .trim()
+            .toLowerCase();
     if (env == 'production' || env == 'prod') {
       return false;
     }
@@ -478,7 +479,8 @@ class Flint {
     candidates.add(path.join(Directory.current.path, 'swagger-ui'));
     candidates.add(path.join(Directory.current.path, 'public', 'swagger-ui'));
     candidates.add(path.join(Directory.current.path, 'build', 'swagger-ui'));
-    candidates.add(path.join(Directory.current.path, 'build', 'public', 'swagger-ui'));
+    candidates.add(
+        path.join(Directory.current.path, 'build', 'public', 'swagger-ui'));
     candidates.add(path.join(Directory.current.path, '..', 'swagger-ui'));
     candidates
         .add(path.join(Directory.current.path, 'lib', 'swagger', 'swagger-ui'));
@@ -1257,7 +1259,11 @@ class Flint {
         if (FlintEnv.flavor != 'default' && FlintEnv.flavor.isNotEmpty)
           '--flavor=${FlintEnv.flavor}',
       ],
-      environment: {'FLINT_HOT': '1', 'APP_FLAVOR': FlintEnv.flavor, 'FLAVOR': FlintEnv.flavor},
+      environment: {
+        'FLINT_HOT': '1',
+        'APP_FLAVOR': FlintEnv.flavor,
+        'FLAVOR': FlintEnv.flavor
+      },
       mode: ProcessStartMode.inheritStdio,
       runInShell: true,
     );

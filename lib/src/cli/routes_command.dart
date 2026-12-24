@@ -59,9 +59,8 @@ class RoutesCommand extends FlintCommand {
 
     var routes = collectRoutes(dir);
     if (methodFilter != null && methodFilter.isNotEmpty) {
-      routes = routes
-          .where((r) => r.method.toUpperCase() == methodFilter)
-          .toList();
+      routes =
+          routes.where((r) => r.method.toUpperCase() == methodFilter).toList();
     }
 
     if (asJson) {
@@ -101,9 +100,8 @@ class RoutesCommand extends FlintCommand {
 
       for (final opEntry in ops.entries) {
         final rawMethod = opEntry.key.toString();
-        final method = rawMethod == 'x-flint-query'
-            ? 'QUERY'
-            : rawMethod.toUpperCase();
+        final method =
+            rawMethod == 'x-flint-query' ? 'QUERY' : rawMethod.toUpperCase();
         if (method == 'GET' && generator.websocketPaths.containsKey(path)) {
           continue;
         }

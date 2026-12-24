@@ -428,15 +428,14 @@ class Response {
       final headTags = _renderFlintPageHead(
         title: title ?? resolvedMeta?.title ?? component,
         stylesheets: resolvedStylesheets.map(_versionedAssetUrl).toList(),
-        scriptPreloads: preloadScript && !isBlockingBuild
-            ? [versionedScript]
-            : const [],
+        scriptPreloads:
+            preloadScript && !isBlockingBuild ? [versionedScript] : const [],
         meta: resolvedMeta,
         requestUrl: request?.uri.toString(),
       );
 
-      raw.statusCode = status ??
-          (isBlockingBuild ? HttpStatus.accepted : raw.statusCode);
+      raw.statusCode =
+          status ?? (isBlockingBuild ? HttpStatus.accepted : raw.statusCode);
       raw.headers.contentType = ContentType.html;
       if (isBlockingBuild) {
         raw.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
@@ -721,7 +720,8 @@ $hotReloadScript
     return '$trimmed${separator}v=$version';
   }
 
-  String _lazyPageBuildOverlayScript(String component, {bool blocking = false}) {
+  String _lazyPageBuildOverlayScript(String component,
+      {bool blocking = false}) {
     final safeJsonComponent = jsonEncode(component).replaceAll('</', '<\\/');
     final timeoutScript = blocking
         ? '''
@@ -848,8 +848,8 @@ $hotReloadScript
     if (Platform.environment['FLINT_HOT'] == '1' &&
         !_flintPageBundlesUnavailable.contains(bundleKey)) {
       final build = FlintWebUiBuilder.resolve();
-      final isFresh = build != null &&
-          FlintWebUiBuilder.isUpToDate(build, page: component);
+      final isFresh =
+          build != null && FlintWebUiBuilder.isUpToDate(build, page: component);
 
       if (!isFresh) {
         if (_buildFlintPageBundleOnDemand(component)) {
@@ -942,17 +942,21 @@ $hotReloadScript
     bool includeFallback = true,
     bool requireExistingFile = false,
   }) {
-    final effectiveFlavor = (FlintEnv.flavor != 'default' && FlintEnv.flavor.isNotEmpty)
-        ? FlintEnv.flavor.toLowerCase().trim()
-        : null;
+    final effectiveFlavor =
+        (FlintEnv.flavor != 'default' && FlintEnv.flavor.isNotEmpty)
+            ? FlintEnv.flavor.toLowerCase().trim()
+            : null;
 
     final manifestFiles = [
       if (effectiveFlavor != null) ...[
-        File(p.join('public', 'assets', 'js', 'flint-ui', 'manifest-$effectiveFlavor.json')),
+        File(p.join('public', 'assets', 'js', 'flint-ui',
+            'manifest-$effectiveFlavor.json')),
         if (effectiveFlavor == 'farmsbenefit')
-          File(p.join('public', 'assets', 'js', 'flint-ui', 'manifest-farmbenefit.json')),
+          File(p.join('public', 'assets', 'js', 'flint-ui',
+              'manifest-farmbenefit.json')),
         if (effectiveFlavor == 'farmbenefit')
-          File(p.join('public', 'assets', 'js', 'flint-ui', 'manifest-farmsbenefit.json')),
+          File(p.join('public', 'assets', 'js', 'flint-ui',
+              'manifest-farmsbenefit.json')),
       ],
       File(p.join('public', 'assets', 'js', 'flint-ui', 'manifest.json')),
     ];
@@ -1309,9 +1313,8 @@ $hotReloadScript
       raw.statusCode = 200;
       raw.headers.contentType = ContentType.html;
 
-      final renderData = includePreview
-          ? mailable.resolvePreviewData()
-          : mailable.data;
+      final renderData =
+          includePreview ? mailable.resolvePreviewData() : mailable.data;
 
       final html = TemplateEngine().render(
         mailable.view,

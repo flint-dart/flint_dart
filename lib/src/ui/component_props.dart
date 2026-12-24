@@ -131,7 +131,8 @@ String _scopedCss(String className, DartStyle style) {
     );
   }
 
-  for (final entry in (style.containerQueries ?? const <String, DartStyle>{}).entries) {
+  for (final entry
+      in (style.containerQueries ?? const <String, DartStyle>{}).entries) {
     final body = _styleToCssImportant(entry.value.toMap());
     if (body.isEmpty) continue;
     chunks.add(
@@ -158,8 +159,8 @@ String _scopedCssBody(DartStyle style) {
       (entry) => '${entry.key.name}:${styleToCss(entry.value.toMap())}',
     ),
     ...(style.containerQueries ?? const <String, DartStyle>{}).entries.map(
-      (entry) => 'cq:${entry.key}:${styleToCss(entry.value.toMap())}',
-    ),
+          (entry) => 'cq:${entry.key}:${styleToCss(entry.value.toMap())}',
+        ),
     if (style.keyframes != null) 'kf:${style.keyframes!.cssText}',
   ].join('|');
 }

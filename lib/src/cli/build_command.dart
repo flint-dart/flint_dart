@@ -37,7 +37,8 @@ class BuildCommand extends FlintCommand {
       } else if (args[i] == '--shared-runtime') {
         sharedRuntime = true;
         forceRebuildWeb = true;
-      } else if (args[i] == '--page-bundles' || args[i] == '--no-shared-runtime') {
+      } else if (args[i] == '--page-bundles' ||
+          args[i] == '--no-shared-runtime') {
         sharedRuntime = false;
       } else if (args[i] == '--rebuild-web') {
         forceRebuildWeb = true;
@@ -228,7 +229,8 @@ class BuildCommand extends FlintCommand {
       return;
     }
 
-    final manifestDir = Directory(path.join('public', 'assets', 'js', 'flint-ui'));
+    final manifestDir =
+        Directory(path.join('public', 'assets', 'js', 'flint-ui'));
     final mainManifestFile = File(path.join(manifestDir.path, 'manifest.json'));
 
     if (!forceRebuildWeb &&
@@ -561,8 +563,7 @@ $exeName
     final rootDockerfile = File('Dockerfile');
     if (rootDockerfile.existsSync()) {
       final content = rootDockerfile.readAsStringSync();
-      final match =
-          RegExp(r'ARG\s+APP_FLAVOR\s*=\s*(\S+)').firstMatch(content);
+      final match = RegExp(r'ARG\s+APP_FLAVOR\s*=\s*(\S+)').firstMatch(content);
       if (match != null) return match.group(1)!.trim();
     }
     return '';
@@ -631,7 +632,8 @@ CMD ["./start.sh"]
     // Also generate any flavor-specific Dockerfiles found in project root (e.g. Dockerfile.farmsbenefit)
     for (final entity in Directory.current.listSync().whereType<File>()) {
       final name = path.basename(entity.path);
-      if (name.startsWith('Dockerfile.') && name.length > 'Dockerfile.'.length) {
+      if (name.startsWith('Dockerfile.') &&
+          name.length > 'Dockerfile.'.length) {
         final flavorSuffix = name.substring('Dockerfile.'.length).trim();
         final flavorContent = _renderRuntimeDockerfile(
           linuxExecutableName: linuxExecutableName,
@@ -688,11 +690,11 @@ CMD ["./start.sh"]
       ['rev-parse', '--short', 'HEAD'],
       runInShell: true,
     );
-    final sourceCommit = commitRes.exitCode == 0
-        ? commitRes.stdout.toString().trim()
-        : 'local';
+    final sourceCommit =
+        commitRes.exitCode == 0 ? commitRes.stdout.toString().trim() : 'local';
 
-    Log.debug('Preparing $buildDir/ for branch "$branchName" (from $sourceCommit)...');
+    Log.debug(
+        'Preparing $buildDir/ for branch "$branchName" (from $sourceCommit)...');
     final tempGitDir = Directory(path.join(buildDir, '.git'));
     if (tempGitDir.existsSync()) {
       tempGitDir.deleteSync(recursive: true);

@@ -62,7 +62,8 @@ class Mail {
     _instanceFromName = fromName ?? fromAddress;
     if (replyTo != null) _replyTo = replyTo;
     _useInstanceServer = true;
-    Log.debug('Mail connected instance for $_instanceFromName <$_instanceFromAddress>@$host');
+    Log.debug(
+        'Mail connected instance for $_instanceFromName <$_instanceFromAddress>@$host');
     return this;
   }
 

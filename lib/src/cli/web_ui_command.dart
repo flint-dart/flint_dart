@@ -155,7 +155,8 @@ class WebUiCommand extends FlintCommand {
     FlintWebUiBuild build,
     String? configPath,
   ) async {
-    Log.info('[FLINT] Watch mode active. Listening for changes in ${build.uiDir.path}');
+    Log.info(
+        '[FLINT] Watch mode active. Listening for changes in ${build.uiDir.path}');
     Log.debug('Press Ctrl+C to stop.');
 
     final config = FlintWebUiBuilder.discoverPageBundleConfig(
@@ -192,7 +193,8 @@ class WebUiCommand extends FlintCommand {
         // 1. Direct stem match in page target import
         for (final target in config.pageTargets.entries) {
           final targetImport = target.value.importUri.toLowerCase();
-          if (targetImport.contains('/$stem.dart') || targetImport.endsWith('/$stem')) {
+          if (targetImport.contains('/$stem.dart') ||
+              targetImport.endsWith('/$stem')) {
             affectedPages.add(target.key);
           }
         }
@@ -200,7 +202,8 @@ class WebUiCommand extends FlintCommand {
         // 2. Section / Component naming prefix heuristic (e.g. login_section -> login_page)
         if (affectedPages.isEmpty) {
           final cleanStem = stem.replaceAll(
-            RegExp(r'_(section|form|component|modal|view|card|item|table|header|footer|hero)$'),
+            RegExp(
+                r'_(section|form|component|modal|view|card|item|table|header|footer|hero)$'),
             '',
           );
           if (cleanStem != stem) {
@@ -244,7 +247,8 @@ class WebUiCommand extends FlintCommand {
 
       try {
         if (affectedPages.isNotEmpty && config != null) {
-          Log.info('[FLINT] Rebuilding only changed page(s): ${affectedPages.join(", ")}');
+          Log.info(
+              '[FLINT] Rebuilding only changed page(s): ${affectedPages.join(", ")}');
           await FlintWebUiBuilder.compilePageBundles(
             build,
             configPath: configPath,

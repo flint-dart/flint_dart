@@ -65,7 +65,8 @@ void main() {
       expect((widget.state as _ShellWidgetState).initCount, equals(1));
     });
 
-    test('preserves State while adopting fresh final fields from new widget', () {
+    test('preserves State while adopting fresh final fields from new widget',
+        () {
       var renderCount = 0;
       final first = _ShellWidget(
         title: 'Plans v1',

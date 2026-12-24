@@ -332,10 +332,12 @@ class QueryBuilder {
   }
 
   /// Add equality condition without SQL operator strings: `whereEqual('status', 'active')`
-  QueryBuilder whereEqual(String field, dynamic value) => where(field, '=', value);
+  QueryBuilder whereEqual(String field, dynamic value) =>
+      where(field, '=', value);
 
   /// Add inequality condition without SQL operator strings: `whereNotEqual('status', 'archived')`
-  QueryBuilder whereNotEqual(String field, dynamic value) => where(field, '!=', value);
+  QueryBuilder whereNotEqual(String field, dynamic value) =>
+      where(field, '!=', value);
 
   /// Add boolean true condition: `whereTrue('is_active')`
   QueryBuilder whereTrue(String field) => where(field, '=', true);
@@ -344,20 +346,26 @@ class QueryBuilder {
   QueryBuilder whereFalse(String field) => where(field, '=', false);
 
   /// Add greater-than condition: `whereGreaterThan('age', 18)`
-  QueryBuilder whereGreaterThan(String field, dynamic value) => where(field, '>', value);
+  QueryBuilder whereGreaterThan(String field, dynamic value) =>
+      where(field, '>', value);
   QueryBuilder whereGt(String field, dynamic value) => where(field, '>', value);
 
   /// Add greater-than-or-equal condition: `whereGreaterThanOrEqual('age', 18)`
-  QueryBuilder whereGreaterThanOrEqual(String field, dynamic value) => where(field, '>=', value);
-  QueryBuilder whereGte(String field, dynamic value) => where(field, '>=', value);
+  QueryBuilder whereGreaterThanOrEqual(String field, dynamic value) =>
+      where(field, '>=', value);
+  QueryBuilder whereGte(String field, dynamic value) =>
+      where(field, '>=', value);
 
   /// Add less-than condition: `whereLessThan('price', 100)`
-  QueryBuilder whereLessThan(String field, dynamic value) => where(field, '<', value);
+  QueryBuilder whereLessThan(String field, dynamic value) =>
+      where(field, '<', value);
   QueryBuilder whereLt(String field, dynamic value) => where(field, '<', value);
 
   /// Add less-than-or-equal condition: `whereLessThanOrEqual('price', 100)`
-  QueryBuilder whereLessThanOrEqual(String field, dynamic value) => where(field, '<=', value);
-  QueryBuilder whereLte(String field, dynamic value) => where(field, '<=', value);
+  QueryBuilder whereLessThanOrEqual(String field, dynamic value) =>
+      where(field, '<=', value);
+  QueryBuilder whereLte(String field, dynamic value) =>
+      where(field, '<=', value);
 
   /// WHERE IN clause
   QueryBuilder whereIn(String field, List<dynamic> values) {
@@ -450,7 +458,9 @@ class QueryBuilder {
     if (notEquals != null) whereNotEqual(field, notEquals);
     if (greaterThan != null) whereGreaterThan(field, greaterThan);
     if (gt != null) whereGt(field, gt);
-    if (greaterThanOrEqual != null) whereGreaterThanOrEqual(field, greaterThanOrEqual);
+    if (greaterThanOrEqual != null) {
+      whereGreaterThanOrEqual(field, greaterThanOrEqual);
+    }
     if (gte != null) whereGte(field, gte);
     if (lessThan != null) whereLessThan(field, lessThan);
     if (lt != null) whereLt(field, lt);
@@ -494,10 +504,12 @@ class QueryBuilder {
   }
 
   /// OR equality condition: `orWhereEqual('status', 'active')`
-  QueryBuilder orWhereEqual(String field, dynamic value) => orWhere(field, '=', value);
+  QueryBuilder orWhereEqual(String field, dynamic value) =>
+      orWhere(field, '=', value);
 
   /// OR inequality condition: `orWhereNotEqual('status', 'archived')`
-  QueryBuilder orWhereNotEqual(String field, dynamic value) => orWhere(field, '!=', value);
+  QueryBuilder orWhereNotEqual(String field, dynamic value) =>
+      orWhere(field, '!=', value);
 
   /// OR boolean true condition: `orWhereTrue('is_admin')`
   QueryBuilder orWhereTrue(String field) => orWhere(field, '=', true);
@@ -1017,7 +1029,8 @@ class QueryBuilder {
     // Load each requested relation
     for (final relationName in _withRelations) {
       final dotIndex = relationName.indexOf('.');
-      final rootName = dotIndex == -1 ? relationName : relationName.substring(0, dotIndex);
+      final rootName =
+          dotIndex == -1 ? relationName : relationName.substring(0, dotIndex);
       final definition = relations[rootName];
       if (definition == null) continue;
 
@@ -1046,7 +1059,8 @@ class QueryBuilder {
       // Include loaded relations in the map
       for (final relationName in _withRelations) {
         final dotIndex = relationName.indexOf('.');
-        final rootRelation = dotIndex == -1 ? relationName : relationName.substring(0, dotIndex);
+        final rootRelation =
+            dotIndex == -1 ? relationName : relationName.substring(0, dotIndex);
         final hasRelation = (model as dynamic).hasRelation(rootRelation);
         if (hasRelation == true) {
           final relationValue = (model as dynamic).getAttribute(rootRelation);

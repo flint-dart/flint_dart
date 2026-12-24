@@ -39,10 +39,15 @@ class S3Config {
 
     final endpoint = firstOf(['S3_ENDPOINT', 'MINIO_ENDPOINT'], '');
     final bucket = firstOf(['S3_BUCKET', 'MINIO_BUCKET'], '');
-    final accessKey = firstOf(['S3_ACCESS_KEY', 'MINIO_ACCESS_KEY', 'AWS_ACCESS_KEY_ID'], '');
-    final secretKey = firstOf(['S3_SECRET_KEY', 'MINIO_SECRET_KEY', 'AWS_SECRET_ACCESS_KEY'], '');
-    final region = firstOf(['S3_REGION', 'MINIO_REGION', 'AWS_DEFAULT_REGION', 'AWS_REGION'], 'us-east-1');
-    final usePathStyle = FlintEnv.getBool('S3_USE_PATH_STYLE', FlintEnv.getBool('MINIO_USE_PATH_STYLE', true));
+    final accessKey =
+        firstOf(['S3_ACCESS_KEY', 'MINIO_ACCESS_KEY', 'AWS_ACCESS_KEY_ID'], '');
+    final secretKey = firstOf(
+        ['S3_SECRET_KEY', 'MINIO_SECRET_KEY', 'AWS_SECRET_ACCESS_KEY'], '');
+    final region = firstOf(
+        ['S3_REGION', 'MINIO_REGION', 'AWS_DEFAULT_REGION', 'AWS_REGION'],
+        'us-east-1');
+    final usePathStyle = FlintEnv.getBool(
+        'S3_USE_PATH_STYLE', FlintEnv.getBool('MINIO_USE_PATH_STYLE', true));
     final publicUrlRaw = firstOf(['S3_PUBLIC_URL', 'MINIO_PUBLIC_URL'], '');
 
     return S3Config(

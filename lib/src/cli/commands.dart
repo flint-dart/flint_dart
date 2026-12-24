@@ -49,8 +49,7 @@ class RunServerCommand extends FlintCommand {
         return args[++i].trim();
       }
     }
-    return Platform.environment['APP_FLAVOR'] ??
-        Platform.environment['FLAVOR'];
+    return Platform.environment['APP_FLAVOR'] ?? Platform.environment['FLAVOR'];
   }
 
   @override
@@ -62,9 +61,10 @@ class RunServerCommand extends FlintCommand {
       FlintEnv.setFlavor(flavor);
     }
     final effectiveFlavor = FlintEnv.flavor;
-    final flavorArg = (effectiveFlavor != 'default' && effectiveFlavor.isNotEmpty)
-        ? '--flavor=$effectiveFlavor'
-        : null;
+    final flavorArg =
+        (effectiveFlavor != 'default' && effectiveFlavor.isNotEmpty)
+            ? '--flavor=$effectiveFlavor'
+            : null;
 
     for (final arg in args) {
       if (arg == '--no-web-build') {

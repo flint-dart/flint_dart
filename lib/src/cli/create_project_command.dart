@@ -319,4 +319,3 @@ public/flint-sw.js.gz
     }
   }
 }
-

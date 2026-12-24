@@ -119,7 +119,8 @@ class _SoftDoc extends Model<_SoftDoc> {
 
 void main() {
   group('ORM many-to-many & through relations', () {
-    test('belongsToMany loads pivot + related models with typed list', () async {
+    test('belongsToMany loads pivot + related models with typed list',
+        () async {
       final conn = _FakeTrxConnection((sql, _, __) {
         if (sql.contains('FROM post_tags')) {
           return [
@@ -148,7 +149,8 @@ void main() {
         ..setAttribute('title', 'Two');
 
       await p1.load('tags');
-      expect(p1.getRelationList<_Tag>('tags').map((t) => t.name), ['dart', 'flint']);
+      expect(p1.getRelationList<_Tag>('tags').map((t) => t.name),
+          ['dart', 'flint']);
 
       // Verify batch loading on multiple parents via loader directly
       final loader = _Post().relations['tags']!;
@@ -245,7 +247,8 @@ void main() {
       expect(deletedCol.isNullable, isTrue);
     });
 
-    test('applies IS NULL / IS NOT NULL scopes and supports delete/restore/forceDelete',
+    test(
+        'applies IS NULL / IS NOT NULL scopes and supports delete/restore/forceDelete',
         () async {
       final conn = _FakeTrxConnection((sql, _, __) => const []);
       final trx = DBTransaction(conn);
@@ -266,7 +269,8 @@ void main() {
 
       await doc.delete();
       expect(doc.isTrashed, isTrue);
-      expect(conn.executions.last, contains('UPDATE soft_docs SET deleted_at ='));
+      expect(
+          conn.executions.last, contains('UPDATE soft_docs SET deleted_at ='));
 
       await doc.restore();
       expect(doc.isTrashed, isFalse);

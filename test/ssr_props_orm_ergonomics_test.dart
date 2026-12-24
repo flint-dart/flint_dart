@@ -66,7 +66,8 @@ class _DirectTypedStateless extends StatelessComponent<_GreetingProps> {
   _DirectTypedStateless(super.props);
 
   @override
-  View build() => span(children: [text('Stateless:${props.name}:${props.count}')]);
+  View build() =>
+      span(children: [text('Stateless:${props.name}:${props.count}')]);
 }
 
 class _BrokenLateDidMountComponent extends StatefulComponent {

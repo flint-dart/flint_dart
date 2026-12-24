@@ -30,13 +30,15 @@ class Storage {
 
   /// Returns the configured default storage driver.
   static StorageDriver get driver {
-    final driverKey = FlintEnv.get('STORAGE_DRIVER', 'local').trim().toLowerCase();
+    final driverKey =
+        FlintEnv.get('STORAGE_DRIVER', 'local').trim().toLowerCase();
     return disk(driverKey);
   }
 
   /// Returns a specific named storage disk (`'local'`, `'s3'`, `'minio'`).
   static StorageDriver disk([String? name]) {
-    final key = (name ?? FlintEnv.get('STORAGE_DRIVER', 'local')).trim().toLowerCase();
+    final key =
+        (name ?? FlintEnv.get('STORAGE_DRIVER', 'local')).trim().toLowerCase();
     final normalized = (key == 'minio') ? 's3' : key;
 
     if (_disks.containsKey(normalized)) {
@@ -128,7 +130,8 @@ class Storage {
   }
 
   /// Retrieves UTF-8 string text content from the active storage disk or URL.
-  static Future<String> getString(String pathOrUrl, {Encoding encoding = utf8}) async {
+  static Future<String> getString(String pathOrUrl,
+      {Encoding encoding = utf8}) async {
     return await driver.getString(pathOrUrl, encoding: encoding);
   }
 
