@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.7.1] - 2026-12-24
+
+### Fixed
+- **Dependency constraints**:
+  - Updated `mysql_dart` version constraint to `'>=3.0.0 <5.0.0'` so `flint_dart` supports the latest `mysql_dart` (`4.x`) release.
+
 ## [1.7.0] - 2026-12-23
 
 ### Added
